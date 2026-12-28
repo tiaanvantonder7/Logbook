@@ -644,8 +644,8 @@ let lookNow="";
 function applyLook(k){k=ACCENTS[k]?k:"warm";if(k===lookNow)return;lookNow=k;const[,l,dk]=ACCENTS[k];let el=document.getElementById("look");if(!el){el=document.createElement("style");el.id="look";document.head.append(el)}
   const v=(c,ink,base)=>`--accent:${c};--accent-ink:${ink};--accent-soft:color-mix(in srgb,${c} 16%,${base});--fig-line:${c}`;
   el.textContent=k==="warm"?"":`:root{${v(l,"#FFFFFF","#FFFFFF")}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${v(dk,"#2A120A","#2B201D")}}}:root[data-theme="dark"]{${v(dk,"#2A120A","#2B201D")}}`;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",l);try{localStorage.setItem("tl-accent",k)}catch(e){}}
-try{applyLook(localStorage.getItem("tl-accent")||"warm")}catch(e){}
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",l);try{localStorage.setItem("tl-look",k)}catch(e){}}
+try{applyLook(localStorage.getItem("tl-look")||"warm")}catch(e){}
 
 /* energy against sleep and lifts */
 function energyRows(){const c=ctx(),ks=Object.keys(c.days).filter(k=>{const t=tOf(k);return t>=c.from&&t<=c.to}),lift={};
