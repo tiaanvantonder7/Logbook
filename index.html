@@ -272,6 +272,18 @@ textarea.note:focus{outline:none;border-color:var(--accent)}
 .bptime{display:flex;align-items:end;gap:12px;margin-top:10px;max-width:360px}
 .bptime .field{width:130px;flex:none}
 .bptime .cap{margin:0 0 4px}
+/* Home screen */
+.hello{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hello h2{overflow-wrap:anywhere;min-width:0}.hello .btn{flex:none}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--surface);cursor:pointer;padding:0;box-shadow:0 0 0 1px var(--line)}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+.hcards{display:grid;gap:6px}
+.hcard{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;align-items:center;background:var(--sunk);border-radius:12px;padding:4px 4px 4px 12px}
+.hcard label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:500}
+.hcard input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.hcard .iconbtn{background:var(--surface);width:44px;height:44px}
+.hcard.off label{color:var(--muted)}
 /* Coach */
 .chat{display:grid;gap:10px}
 .msg{max-width:88%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;line-height:1.5;font-size:15px;overflow-wrap:anywhere}
@@ -328,7 +340,9 @@ textarea.note:focus{outline:none;border-color:var(--accent)}
 const DAY=86400000;
 const MEAS=[["chest","Chest"],["waist","Waist"],["hips","Hips"],["neck","Neck"],["arm","Arm"],["thigh","Thigh"],["calf","Calf"]];
 const CARDIO=["Run","Walk","Cycle","Swim","Row","Elliptical","Other"];
-const QUAL=["Poor","Fair","OK","Good","Great"];
+const QUAL=["Poor","Fair","OK","Good","Great"],ENERGY=["Low","Moderate","Good"];
+const ACCENTS={blue:["Blue","#1E5EDB","#5B95FF"],indigo:["Indigo","#5B45D6","#A296FF"],red:["Red","#C62F3B","#FF7B84"],orange:["Orange","#B04A08","#FF9D5C"],green:["Green","#1F7A4A","#5FCB8F"],pink:["Pink","#B83280","#FF85BF"]};
+const HOME=[["glance","At a glance"],["energy","Energy"],["checkin","Weight, sleep and steps"],["bp","Blood pressure and pulse"],["dose","Doses"],["water","Water"],["targets","Targets"]];
 const DEF_GOALS={targetWeight:null,targetBodyFat:null,stepGoal:10000,sleepGoal:8,waterGoal:3,kcal:2400,protein:180,carbs:250,fat:70,plan:"maintain"};
 
 const S={tab:"daily",range:30,meas:"waist",date:iso(new Date()),days:{},goals:{...DEF_GOALS},loading:true,mode:"pending",db:null,uid:null,confirmClear:false,fcat:"all",fq:"",fopen:false,fact:-1,fopts:[],fsel:null,fnew:false};
@@ -351,7 +365,7 @@ function matEx(d,i){const e=d.workout?.ex?.[i];if(!e)return null;if(!Array.isArr
 function volOf(d){return(d.workout?.ex||[]).reduce((a,e)=>a+setsOf(e).reduce((b,s)=>b+(s.r||0)*(s.w||0),0),0)}
 function cardioMins(d){return(d.cardio||[]).reduce((a,c)=>a+(c.mins||0),0)}
 function hasData(d){if(!d)return false;
-  if(num(d.weight)||num(d.bodyFat)||num(d.steps)||num(d.water)||num(d.sleep?.hours)||num(d.bp?.sys)||num(d.bp?.dia)||num(d.bp?.pulse))return true;
+  if(num(d.energy)||num(d.weight)||num(d.bodyFat)||num(d.steps)||num(d.water)||num(d.sleep?.hours)||num(d.bp?.sys)||num(d.bp?.dia)||num(d.bp?.pulse))return true;
   if(d.meas&&Object.values(d.meas).some(num))return true;
   if(d.macros&&Object.values(d.macros).some(num))return true;
   if((d.foods||[]).length)return true;
@@ -370,7 +384,7 @@ function exampleDays(){
     if(r()>.12)d.weight=+(84.2-3.6*k+(r()-.5)*1.1).toFixed(1);
     if(i%7===0){d.bodyFat=+(22.4-2.6*k+(r()-.5)*.5).toFixed(1);
       d.meas={chest:+(104-1*k).toFixed(1),waist:+(93-4.2*k+(r()-.5)*.6).toFixed(1),hips:+(101-2*k).toFixed(1),neck:39,arm:+(36+.6*k).toFixed(1),thigh:+(59-.8*k).toFixed(1),calf:38}}
-    d.sleep={hours:+(6.3+r()*1.9).toFixed(1),quality:1+Math.floor(r()*5)};
+    d.sleep={hours:+(6.3+r()*1.9).toFixed(1),quality:1+Math.floor(r()*5)};d.energy=Math.max(1,Math.min(3,Math.round((d.sleep.hours-5.6)*1.1+(r()-.5))));
     d.steps=Math.round(5500+r()*8000);
     if(r()>.4)d.bp={sys:Math.round(130-7*k+(r()-.5)*8),dia:Math.round(85-4*k+(r()-.5)*6),pulse:Math.round(70-4*k+(r()-.5)*8)};
     d.water=+(1.8+r()*1.6).toFixed(1);
@@ -529,26 +543,61 @@ function renderDaily(){
   const d=day(),c=ctx(),G=S.goals;
   const wS=S_(x=>x.weight),sl=S_(x=>x.sleep?.hours),st=S_(x=>x.steps);
   CH={};
-  view.innerHTML=`${dateNav()}
-  <div class="card"><div class="cardhead"><div><h3>${S.date===today()?"Today":"This day"} at a glance</h3></div></div><div class="glance" id="d-glance"></div></div>
-  <div class="card" id="rep" hidden></div>
-  <div class="card"><div class="cardhead"><div><h3>Daily check-in</h3><p class="cap">Weigh in after waking, before food. Sleep is the night before this date. Take blood pressure seated, after 5 minutes' rest, and copy the three numbers from your monitor.</p></div></div>
+  const card={
+    glance:()=>`<div class="card"><div class="cardhead"><div><h3>${S.date===today()?"Today":"This day"} at a glance</h3></div></div><div class="glance" id="d-glance"></div></div>`,
+    energy:()=>`<div class="card"><div class="cardhead"><div><h3>Energy</h3><p class="cap">How did you feel overall? See how it lines up with your sleep and lifts on the Progress tab.</p></div></div>
+    <div class="seg" role="group" aria-label="Energy">${ENERGY.map((q,i)=>`<button data-energy="${i+1}" aria-pressed="${d.energy===i+1}">${i+1} · ${q}</button>`).join("")}</div></div>`,
+    checkin:()=>`<div class="card"><div class="cardhead"><div><h3>Daily check-in</h3><p class="cap">Weigh in after waking, before food. Sleep is the night before this date.</p></div></div>
     <div class="fields">${inp("weight","Weight","kg",d.weight)}${inp("sleep.hours","Sleep","h",d.sleep?.hours)}${inp("steps","Steps","",d.steps,'step="1" inputmode="numeric"')}</div>
-    <div class="field" style="margin-top:12px"><label for="f-bp.sys">Blood pressure &amp; pulse</label>
+    <div class="field" style="margin-top:10px"><label>Sleep quality</label><div class="seg" role="group" aria-label="Sleep quality">${QUAL.map((q,i)=>`<button data-q="${i+1}" aria-pressed="${d.sleep?.quality===i+1}">${q}</button>`).join("")}</div></div></div>`,
+    bp:()=>`<div class="card"><div class="cardhead"><div><h3>Blood pressure &amp; pulse</h3><p class="cap">Take it seated, after 5 minutes' rest, and copy the three numbers from your monitor.</p></div></div>
     <div class="bpbox" id="bpbox"><div class="bpscale" aria-hidden="true"><i class="r" data-l="3"></i><i class="o" data-l="2"></i><i class="y" data-l="1"></i><i class="g" data-l="0"></i></div>
       <div class="bplcd">
         <label class="bprow"><input id="f-bp.sys" data-f="bp.sys" type="number" inputmode="numeric" step="1" min="0" placeholder="–––" aria-label="Systolic, the top number, mmHg" value="${num(d.bp?.sys)?d.bp.sys:""}"><span><b>SYS</b><small>mmHg</small></span></label>
         <label class="bprow"><input id="f-bp.dia" data-f="bp.dia" type="number" inputmode="numeric" step="1" min="0" placeholder="––" aria-label="Diastolic, the bottom number, mmHg" value="${num(d.bp?.dia)?d.bp.dia:""}"><span><b>DIA</b><small>mmHg</small></span></label>
         <label class="bprow pul"><input id="f-bp.pulse" data-f="bp.pulse" type="number" inputmode="numeric" step="1" min="0" placeholder="––" aria-label="Pulse, beats per minute" value="${num(d.bp?.pulse)?d.bp.pulse:""}"><span><b>♡</b><small>PUL/min</small></span></label>
-      </div></div><div class="bptime"><div class="field"><label for="f-bp-time">Time taken</label><div class="inp"><input id="f-bp-time" data-f="bp.time" data-t="text" type="time" value="${esc(d.bp?.time||"")}"></div></div><p class="cap">Fills in by itself. Measuring at the same time each day makes readings easier to compare.</p></div><div class="bpcat" id="bp-cat"></div></div>
-    <div class="field" style="margin-top:10px"><label>Sleep quality</label><div class="seg" role="group" aria-label="Sleep quality">${QUAL.map((q,i)=>`<button data-q="${i+1}" aria-pressed="${d.sleep?.quality===i+1}">${q}</button>`).join("")}</div></div></div>
-  ${doseDaily(d)}
-  <div class="card"><div class="cardhead"><div><h3>Water</h3><p class="cap">Litres drunk today. Type a total or tap to add a glass or bottle.</p></div></div>
+      </div></div><div class="bptime"><div class="field"><label for="f-bp-time">Time taken</label><div class="inp"><input id="f-bp-time" data-f="bp.time" data-t="text" type="time" value="${esc(d.bp?.time||"")}"></div></div><p class="cap">Fills in by itself. Measuring at the same time each day makes readings easier to compare.</p></div><div class="bpcat" id="bp-cat"></div></div>`,
+    dose:()=>doseDaily(d),
+    water:()=>`<div class="card"><div class="cardhead"><div><h3>Water</h3><p class="cap">Litres drunk today. Type a total or tap to add a glass or bottle.</p></div></div>
     <div class="water">${inp("water","Water","L",d.water)}
       <div class="chips" role="group" aria-label="Add water">${[[.25,"+250 ml"],[.5,"+500 ml"],[1,"+1 L"]].map(([v,l])=>`<button class="chip" data-water="${v}">${l}</button>`).join("")}</div></div>
-    <div id="d-water" style="margin-top:12px"></div></div>
-  ${clearDay(d)}
-  ${targets(goalIn("targetWeight","Target weight","kg")+goalIn("targetBodyFat","Target body fat","%")+goalIn("sleepGoal","Sleep","h")+goalIn("stepGoal","Steps","",'step="1"')+goalIn("waterGoal","Water","L"))}`}
+    <div id="d-water" style="margin-top:12px"></div></div>`,
+    targets:()=>targets(goalIn("targetWeight","Target weight","kg")+goalIn("targetBodyFat","Target body fat","%")+goalIn("sleepGoal","Sleep","h")+goalIn("stepGoal","Steps","",'step="1"')+goalIn("waterGoal","Water","L"))};
+  const H=homeCards();
+  view.innerHTML=`${hello()}${S.cust?customCard():""}${dateNav()}
+  <div class="card" id="rep" hidden></div>
+  ${H.filter(x=>x.on).map(x=>card[x.id]()).join("")}
+  ${clearDay(d)}`}
+
+/* home screen: name, colour, which cards show and in what order (kept with your settings, so it syncs) */
+function homeCards(){const h=S.goals.home||{},ids=HOME.map(x=>x[0]),off=h.off||[];const ord=(h.order||[]).filter(x=>ids.includes(x));ids.forEach((x,i)=>{if(!ord.includes(x))ord.splice(Math.min(i,ord.length),0,x)});
+  return ord.filter(id=>id!=="dose"||S.goals.health).map(id=>({id,n:HOME.find(x=>x[0]===id)[1],on:!off.includes(id)}))}
+function helloText(){const h=new Date().getHours(),n=(S.goals.name||"").trim();return(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+(n?", "+n:"")}
+function hello(){return`<div class="hello"><h2 id="hello">${esc(helloText())}</h2><button class="btn ghost small" data-cust aria-expanded="${!!S.cust}">${S.cust?"Done":"Customise"}</button></div>`}
+function customCard(){const L=homeCards(),ac=ACCENTS[S.goals.accent]?S.goals.accent:"blue";
+  return`<div class="card" id="cust"><div class="cardhead"><div><h3>Make it yours</h3><p class="cap">Changes save as you go and show on all your devices.</p></div></div>
+  <div class="field"><label for="g-name">Your name</label><div class="inp"><input id="g-name" data-g="name" data-t="text" type="text" maxlength="30" autocomplete="given-name" value="${esc(S.goals.name||"")}"></div></div>
+  <div class="field" style="margin-top:14px"><label>App colour</label><div class="swatches" role="group" aria-label="App colour">${Object.entries(ACCENTS).map(([k,v])=>`<button class="sw" data-accent="${k}" aria-label="${v[0]}" aria-pressed="${ac===k}" style="background:${v[1]}"></button>`).join("")}</div></div>
+  <div class="field" style="margin-top:14px"><label>Cards on this screen</label><div class="hcards">${L.map((x,i)=>`<div class="hcard${x.on?"":" off"}"><label><input type="checkbox" data-hshow="${x.id}" ${x.on?"checked":""}>${x.n}</label>
+    <button class="iconbtn" data-hmove="${x.id}:-1" aria-label="Move ${x.n} up" ${i?"":"disabled"}>↑</button><button class="iconbtn" data-hmove="${x.id}:1" aria-label="Move ${x.n} down" ${i<L.length-1?"":"disabled"}>↓</button></div>`).join("")}</div>
+    <p class="cap">Hiding a card doesn't delete anything you've logged in it.</p></div>
+  <div class="mbtns" style="margin-top:12px"><button class="btn small" data-cust>Done</button><button class="btn ghost small" data-hreset>Reset cards</button></div></div>`}
+function saveHome(fn){const L=homeCards();fn(L);const off=L.filter(x=>!x.on).map(x=>x.id);if(!S.goals.health&&(S.goals.home?.off||[]).includes("dose"))off.push("dose");S.goals.home={order:L.map(x=>x.id),off};goalsDirty=true;scheduleSave();renderView()}
+let lookNow="";
+function applyLook(k){k=ACCENTS[k]?k:"blue";if(k===lookNow)return;lookNow=k;const[,l,dk]=ACCENTS[k];let el=document.getElementById("look");if(!el){el=document.createElement("style");el.id="look";document.head.append(el)}
+  const v=(c,ink,base)=>`--accent:${c};--accent-ink:${ink};--accent-soft:color-mix(in srgb,${c} 16%,${base});--fig-line:${c}`;
+  el.textContent=k==="blue"?"":`:root{${v(l,"#FFFFFF","#FFFFFF")}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${v(dk,"#06122B","#141E33")}}}:root[data-theme="dark"]{${v(dk,"#06122B","#141E33")}}`;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",l);try{localStorage.setItem("tl-accent",k)}catch(e){}}
+try{applyLook(localStorage.getItem("tl-accent")||"blue")}catch(e){}
+
+/* energy against sleep and lifts */
+function energyRows(){const c=ctx(),ks=Object.keys(c.days).filter(k=>{const t=tOf(k);return t>=c.from&&t<=c.to}),lift={};
+  ks.forEach(k=>{const seen=new Set();(c.days[k].workout?.ex||[]).forEach(e=>{const n=(e.n||"").trim().toLowerCase();if(!n||seen.has(n))return;seen.add(n);const v=liftBest(c.days[k],n);if(v)(lift[n]=lift[n]||[]).push([k,v])})});
+  const rel={};Object.values(lift).filter(a=>a.length>=3).forEach(a=>{const m=avg(a.map(x=>x[1]));a.forEach(([k,v])=>(rel[k]=rel[k]||[]).push(v/m*100-100))});
+  return ENERGY.map((n,i)=>{const d=ks.filter(k=>c.days[k].energy===i+1),sl=d.map(k=>c.days[k].sleep?.hours).filter(num),li=d.filter(k=>rel[k]).map(k=>avg(rel[k]));return{n,i:i+1,days:d.length,sl:sl.length>=3?avg(sl):null,li:li.length>=3?avg(li):null}})}
+function energyCard(){const R=energyRows(),lo=R[0],hi=R[2],pc=v=>num(v)?`${v>=.05?"+":v<=-.05?"−":"±"}${f(Math.abs(v),1)}%`:"–";let line="Needs at least 3 days at a level before it compares them.";
+  if(num(lo.sl)&&num(hi.sl)){const x=hi.sl-lo.sl;line=Math.abs(x)<.2?"You slept about the same on good and low energy days.":`You slept ${f(Math.abs(x),1)} h ${x>0?"more":"less"} before good energy days than before low ones.`}
+  return`<div class="card"><div class="cardhead"><div><h3>Energy, sleep and lifts</h3><p class="cap">${line}</p></div></div><div class="scroll"><table><thead><tr><th>Energy</th><th class="num">Days</th><th class="num">Avg sleep</th><th class="num">Lifts</th></tr></thead><tbody>${R.map(x=>`<tr><td>${x.i} · ${x.n}</td><td class="num">${x.days}</td><td class="num">${num(x.sl)?f(x.sl,1)+" h":"–"}</td><td class="num">${pc(x.li)}</td></tr>`).join("")}</tbody></table></div><p class="cap" style="margin-top:8px">Lifts shows how your best sets compared with your average for this period. It uses exercises you've done at least 3 times.</p></div>`}
 
 function clearDay(d){if(S.undo&&S.undo.date===S.date)return`<div class="banner"><p>Everything logged on ${fd(S.date,{day:"numeric",month:"long"})} was cleared.</p><button class="btn small" data-undo>Undo</button></div>`;
   const any=Object.keys(S.days).includes(S.date)&&hasData(S.days[S.date]);if(!any)return"";
@@ -1119,6 +1168,7 @@ function renderProgress(){
     bf:L(x=>x.bodyFat,()=>({unit:"%",goal:S.goals.targetBodyFat,goalLabel:"Goal "+f(S.goals.targetBodyFat)+"%",color:"var(--plum)",label:"Body fat chart"})),
     m:L(x=>x.meas?.[S.meas],()=>({unit:" cm",color:"var(--steel)",label:"Measurement chart"})),
     sl:L(x=>x.sleep?.hours,()=>({avg:win(),unit:" h",goal:S.goals.sleepGoal,goalLabel:f(S.goals.sleepGoal)+" h goal",color:"var(--plum)",label:"Sleep chart"})),
+    en:L(x=>x.energy,()=>({avg:win(),color:"var(--amber)",label:"Energy chart"})),
     wa:L(x=>x.water,()=>({avg:win(),unit:" L",goal:S.goals.waterGoal,goalLabel:f(S.goals.waterGoal)+" L goal",color:"var(--steel)",label:"Water chart"})),
     st:L(x=>x.steps,()=>({avg:win(),dec:0,goal:S.goals.stepGoal,goalLabel:tick(S.goals.stepGoal||0,1)+" goal",color:"var(--steel)",label:"Steps chart"})),
     kc:L(x=>dayKcal(x),()=>({avg:win(),dec:0,unit:" kcal",goal:S.goals.kcal,goalLabel:f(S.goals.kcal,0)+" kcal target",color:"var(--accent)",label:"Calories chart"})),
@@ -1141,6 +1191,8 @@ function renderProgress(){
   <h3 class="group">Daily habits</h3>
   <div class="grid2">
     ${chartCard("sl","Sleep",`Hours per night. Dots are single nights; ${avgTxt()}.`)}
+    ${chartCard("en","Energy",`1 low, 2 moderate, 3 good. Dots are single days; ${avgTxt()}.`)}
+    ${energyCard()}
     ${chartCard("st","Steps",`Dots are single days; ${avgTxt()}.`)}
     ${chartCard("wa","Water",`Litres per day. Dots are logged days; ${avgTxt()}.`)}
     ${chartCard("pu","Resting pulse","Beats per minute, each reading.")}
@@ -1333,10 +1385,10 @@ async function dl(name,text){const say=t=>{const m=document.getElementById("imp-
   let D=null;try{D=await window.tlUse("downloads")}catch(e){}
   if(!D){say("Downloads aren't available in this view.");return}
   try{await D.save({filename:name,data:text});say("Saved "+name)}catch(e){const c=e&&e.code;say(c==="declined"?"Download cancelled.":c==="rate_limited"?"Finish the open save prompt first.":"Couldn't save the file here.")}}
-function toCSV(){const cols=["date","weight_kg","body_fat_pct","sleep_h","sleep_quality","steps","water_l","bp_sys","bp_dia","bp_time","pulse","kcal","protein_g","carbs_g","fat_g","workout","workout_min","strength_volume_kg","cardio_min","cardio_km","workout_notes",...MEAS.map(m=>m[0]+"_cm"),"dose_taken","dose_site",...BLOOD.map(b=>b[0])];
+function toCSV(){const cols=["date","weight_kg","body_fat_pct","sleep_h","sleep_quality","energy_1to3","steps","water_l","bp_sys","bp_dia","bp_time","pulse","kcal","protein_g","carbs_g","fat_g","workout","workout_min","strength_volume_kg","cardio_min","cardio_km","workout_notes",...MEAS.map(m=>m[0]+"_cm"),"dose_taken","dose_site",...BLOOD.map(b=>b[0])];
   const q=v=>v==null||v===""?"":/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:String(v),rd=v=>num(v)?Math.round(v):"";
   const rows=Object.keys(S.days).filter(k=>hasData(S.days[k])).sort().map(k=>{const d=S.days[k],m=dayMac(d)||{};
-    return[k,d.weight,d.bodyFat,d.sleep?.hours,d.sleep?.quality?QUAL[d.sleep.quality-1]:"",d.steps,d.water,d.bp?.sys,d.bp?.dia,d.bp?.time,d.bp?.pulse,rd(m.kcal),rd(m.p),rd(m.c),rd(m.f),d.workout?.name,d.workout?.mins,volOf(d)||"",cardioMins(d)||"",(d.cardio||[]).reduce((a,c)=>a+(c.km||0),0)||"",d.workout?.notes,...MEAS.map(([x])=>d.meas?.[x]),d.dose?.taken?"yes":"",d.dose?.site,...BLOOD.map(([b])=>d.blood?.[b]?.v)].map(q).join(",")});
+    return[k,d.weight,d.bodyFat,d.sleep?.hours,d.sleep?.quality?QUAL[d.sleep.quality-1]:"",d.energy,d.steps,d.water,d.bp?.sys,d.bp?.dia,d.bp?.time,d.bp?.pulse,rd(m.kcal),rd(m.p),rd(m.c),rd(m.f),d.workout?.name,d.workout?.mins,volOf(d)||"",cardioMins(d)||"",(d.cardio||[]).reduce((a,c)=>a+(c.km||0),0)||"",d.workout?.notes,...MEAS.map(([x])=>d.meas?.[x]),d.dose?.taken?"yes":"",d.dose?.site,...BLOOD.map(([b])=>d.blood?.[b]?.v)].map(q).join(",")});
   return[cols.join(","),...rows].join("\n")}
 async function importFile(file){const msg=()=>document.getElementById("imp-msg");try{const x=JSON.parse(await file.text());if(!x||typeof x.days!=="object")throw 0;
   let n=0;Object.keys(x.days).forEach(k=>{const v=x.days[k];if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==="object"){S.days[k]={...v,kind:"day",date:k};pending.add(k);n++}});
@@ -1349,7 +1401,7 @@ function renderHistory(){
   const pill=(k,tab,txt,cls="")=>`<button class="pill ${cls}" data-open="${k}" data-to="${tab}">${txt}</button>`;
   view.innerHTML=`<div><h2>History</h2><p class="cap">${ks.length?`${ks.length} day${ks.length===1?"":"s"} logged. Tap an entry to open it in its tab.`:""}</p></div>
   ${S.loading?`<div class="card empty">Loading your log…</div>`:ks.length?`<div class="card hist">${ks.map(k=>{const d=S.days[k],kc=dayKcal(d),cm=cardioMins(d),p=[];
-    if(num(d.weight))p.push(pill(k,"daily",`${f(d.weight)} kg`));if(num(d.sleep?.hours))p.push(pill(k,"daily",`${f(d.sleep.hours)} h sleep`));if(num(d.steps))p.push(pill(k,"daily",`${f(d.steps,0)} steps`));if(num(d.water))p.push(pill(k,"daily",`${f(d.water,2)} L water`));if(num(d.bp?.sys)||num(d.bp?.dia))p.push(pill(k,"daily",`BP ${num(d.bp?.sys)?f(d.bp.sys,0):"–"}/${num(d.bp?.dia)?f(d.bp.dia,0):"–"}${d.bp?.time?" · "+esc(d.bp.time):""}`));if(num(d.bp?.pulse))p.push(pill(k,"daily",`${f(d.bp.pulse,0)} bpm`));
+    if(num(d.weight))p.push(pill(k,"daily",`${f(d.weight)} kg`));if(num(d.sleep?.hours))p.push(pill(k,"daily",`${f(d.sleep.hours)} h sleep`));if(num(d.energy))p.push(pill(k,"daily",`Energy ${d.energy} · ${ENERGY[d.energy-1]}`));if(num(d.steps))p.push(pill(k,"daily",`${f(d.steps,0)} steps`));if(num(d.water))p.push(pill(k,"daily",`${f(d.water,2)} L water`));if(num(d.bp?.sys)||num(d.bp?.dia))p.push(pill(k,"daily",`BP ${num(d.bp?.sys)?f(d.bp.sys,0):"–"}/${num(d.bp?.dia)?f(d.bp.dia,0):"–"}${d.bp?.time?" · "+esc(d.bp.time):""}`));if(num(d.bp?.pulse))p.push(pill(k,"daily",`${f(d.bp.pulse,0)} bpm`));
     if(num(kc))p.push(pill(k,"macros",`${f(kc,0)} kcal`,"m"));
     if(d.workout&&(d.workout.name||(d.workout.ex||[]).length))p.push(pill(k,"workout",esc(d.workout.name||"Workout"),"w"));
     if(cm)p.push(pill(k,"workout",`${f(cm,0)} min ${esc((d.cardio[0]?.type||"cardio").toLowerCase())}`,"w"));
@@ -1389,7 +1441,7 @@ function updateDerived(){
   const gs=document.getElementById("g-sum");if(gs)gs.textContent=f((G.protein||0)*4+(G.carbs||0)*4+(G.fat||0)*9,0)}
 
 const R={progress:renderProgress,daily:renderDaily,macros:renderMacros,workout:renderWorkout,measure:renderMeasure,history:renderHistory};
-function renderView(){R[S.tab]();updateDerived();drawCharts();if(S.tab==="daily")maybeAutoReport()}
+function renderView(){if(!S.loading)applyLook(S.goals.accent);R[S.tab]();updateDerived();drawCharts();if(S.tab==="daily")maybeAutoReport()}
 function renderAll(){renderView()}
 function setTab(t){S.tab=t;S.confirmClear=false;S.fedit=null;S.fe=null;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));renderView();window.scrollTo(0,0)}
 
@@ -1460,6 +1512,12 @@ view.addEventListener("click",e=>{
   const nav=e.target.closest("[data-nav]");if(nav){const v=nav.dataset.nav;S.date=v==="today"?today():addDays(S.date,+v);if(S.date>today())S.date=today();S.confirmClear=false;renderView();return}
   const wb=e.target.closest("[data-water]");if(wb){const d=ensureDay();d.water=Math.round(((d.water||0)+ +wb.dataset.water)*100)/100;touch(S.date);
     const fi=document.getElementById("f-water");if(fi)fi.value=d.water;updateDerived();return}
+  if(e.target.closest("[data-cust]")){S.cust=!S.cust;renderView();if(S.cust)window.scrollTo(0,0);return}
+  const ac=e.target.closest("[data-accent]");if(ac){S.goals.accent=ac.dataset.accent;goalsDirty=true;scheduleSave();renderView();view.querySelector(`[data-accent="${S.goals.accent}"]`)?.focus();return}
+  if(e.target.closest("[data-hreset]")){delete S.goals.home;goalsDirty=true;scheduleSave();renderView();return}
+  const hm=e.target.closest("[data-hmove]");if(hm){const[id,st]=hm.dataset.hmove.split(":");saveHome(L=>{const i=L.findIndex(x=>x.id===id),j=i+ +st;if(j>=0&&j<L.length)[L[i],L[j]]=[L[j],L[i]]});const n=view.querySelector(`[data-hmove="${id}:${st}"]`);(n&&!n.disabled?n:view.querySelector(`[data-hshow="${id}"]`))?.focus();return}
+  const en=e.target.closest("[data-energy]");if(en){const d=ensureDay(),v=+en.dataset.energy;if(d.energy===v)delete d.energy;else d.energy=v;touch(S.date);
+    view.querySelectorAll("[data-energy]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.energy===d.energy));return}
   const q=e.target.closest("[data-q]");if(q){const d=ensureDay();d.sleep=d.sleep||{};const v=+q.dataset.q;if(d.sleep.quality===v)delete d.sleep.quality;else d.sleep.quality=v;touch(S.date);
     view.querySelectorAll("[data-q]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.q===d.sleep.quality));return}
   const a=e.target.closest("[data-add]");if(a){const d=ensureDay();
@@ -1485,6 +1543,8 @@ view.addEventListener("input",e=>{
   if(t.id==="mb-por"){S.mb.portions=nv()||1;mbTotals();return}
   if(t.dataset.mbi){const it=S.mb.items[+t.dataset.mbi];it.amt=nv();it.typed=true;mbTotals();return}
   if(t.id&&/^(fn|fd|fe|mb)-/.test(t.id))return;
+  if(t.dataset.hshow){const id=t.dataset.hshow,on=t.checked;saveHome(L=>{L.find(x=>x.id===id).on=on});view.querySelector(`[data-hshow="${id}"]`)?.focus();return}
+  if(t.dataset.g==="name"){S.goals.name=t.value;goalsDirty=true;scheduleSave();const h=document.getElementById("hello");if(h)h.textContent=helloText();return}
   if(t.dataset.g==="shirtText"){S.goals.shirtText=t.value;goalsDirty=true;scheduleSave();drawAvatar();return}
   if(t.dataset.g){const v=t.value===""?null:parseFloat(t.value);S.goals[t.dataset.g]=num(v)?v:null;goalsDirty=true;scheduleSave();updateDerived();return}
   const p=t.dataset.f;if(!p||t.tagName==="SELECT")return;
