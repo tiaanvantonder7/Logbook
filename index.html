@@ -1,16 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#B54321"><meta name="description" content="Personal training log">
+<meta name="theme-color" content="#1E5EDB"><meta name="description" content="Personal training log">
 <title>Training Logbook</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap">
 <style>
 /* Layout: a phone-first logbook — sticky header with tabs, one column of cards that widens to two on desktop. */
 :root{
-  --bg:#FBF0E7; --surface:#FFFDFB; --sunk:#F9ECE2; --ink:#3B2823; --muted:#735C54; --line:#F0DFD3;
-  --accent:#B54321; --accent-ink:#FFFFFF; --accent-soft:#FBE0D2;
-  --steel:#1C817C; --amber:#D9961C; --plum:#96588C;
-  --good:#37794A; --warn:#9A5F08; --fig:#F3D3C2; --fig-line:#B54321;
-  --shadow:0 1px 2px rgba(110,60,35,.05),0 8px 24px rgba(110,60,35,.08);
+  --bg:#EEF2F8; --surface:#FFFFFF; --sunk:#F2F5FA; --ink:#14213D; --muted:#5E6B82; --line:#E1E7F0;
+  --accent:#1E5EDB; --accent-ink:#FFFFFF; --accent-soft:#E4ECFC;
+  --steel:#0E8F8A; --amber:#D29A12; --plum:#8A5AAE;
+  --good:#2E8656; --warn:#B77A0E; --fig:#C9DCEA; --fig-line:#1E5EDB;
+  --shadow:0 1px 2px rgba(20,33,61,.05),0 6px 18px rgba(20,33,61,.07);
   --av-bg:#0B0C10; --av-bg2:#1F2430; --av-glow:rgba(255,138,72,.42); --av-ink:#F2F4F7; --av-mut:#A7B0BC; --av-good:#6FD49B; --av-warn:#F2B451; --av-ghost:#E8D9C8; --av-shadow:rgba(0,0,0,.55);
   --av-line:#141317; --av-skin:#F0B08A; --av-skin2:#D98E66; --av-hair:#B4652F; --av-beard:#A8582A; --av-shirt:#2B3245; --av-shirt2:#1C2131; --av-pant:#4C4F58; --av-pant2:#383A42; --av-patch:#26272C;
   --av-shade:#000000; --av-hi:#FFFFFF; --av-eyew:#F4EEE8; --av-iris:#4E7896; --av-face:#3B4A57; --av-lace:#8A7B6B; --av-blush:#E0705A; --av-lip:#B65A48; --av-nose:#9C5A3E;
@@ -21,14 +21,14 @@
   --r:24px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#1D1513; --surface:#2B201D; --sunk:#382A26; --ink:#F9EDE6; --muted:#C6AEA4; --line:#47362F;
-  --accent:#FF9C73; --accent-ink:#2A120A; --accent-soft:#55301F;
-  --steel:#3FC1B9; --amber:#F0C24B; --plum:#B992D8; --good:#5BC28A; --warn:#E3A940; --fig:#5A3A2D; --fig-line:#FF9C73;
+  --bg:#0A1222; --surface:#141E33; --sunk:#0F1829; --ink:#E7EDF7; --muted:#95A3BA; --line:#26334D;
+  --accent:#5B95FF; --accent-ink:#06122B; --accent-soft:#1A2D55;
+  --steel:#3FC1B9; --amber:#F0C24B; --plum:#B992D8; --good:#5BC28A; --warn:#E3A940; --fig:#1E3558; --fig-line:#5B95FF;
   --shadow:inset 0 1px 0 rgba(255,255,255,.04),0 8px 22px rgba(0,0,0,.32); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#1D1513; --surface:#2B201D; --sunk:#382A26; --ink:#F9EDE6; --muted:#C6AEA4; --line:#47362F;
-  --accent:#FF9C73; --accent-ink:#2A120A; --accent-soft:#55301F;
-  --steel:#3FC1B9; --amber:#F0C24B; --plum:#B992D8; --good:#5BC28A; --warn:#E3A940; --fig:#5A3A2D; --fig-line:#FF9C73;
+  --bg:#0A1222; --surface:#141E33; --sunk:#0F1829; --ink:#E7EDF7; --muted:#95A3BA; --line:#26334D;
+  --accent:#5B95FF; --accent-ink:#06122B; --accent-soft:#1A2D55;
+  --steel:#3FC1B9; --amber:#F0C24B; --plum:#B992D8; --good:#5BC28A; --warn:#E3A940; --fig:#1E3558; --fig-line:#5B95FF;
   --shadow:inset 0 1px 0 rgba(255,255,255,.04),0 8px 22px rgba(0,0,0,.32); color-scheme:dark}
 
 *{box-sizing:border-box}
@@ -48,7 +48,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var
 .status{font-family:var(--f-mono);font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
 .status i{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block}
 .status.busy i{background:var(--warn)} .status.err i{background:var(--accent)}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:2px;padding:6px max(6px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(110,60,35,.08)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:2px;padding:6px max(6px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(20,33,61,.08)}
 nav button{flex:1 1 0;max-width:110px;min-width:0;border:0;background:none;padding:4px 0;display:grid;justify-items:center;gap:2px;font-family:var(--f-display);font-weight:700;font-size:11px;color:var(--muted);cursor:pointer;white-space:nowrap}
 nav button svg{width:48px;height:30px;padding:5px 14px;border-radius:999px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:background .2s}
 nav button[aria-selected="true"]{color:var(--accent)}
@@ -384,7 +384,7 @@ const DAY=86400000;
 const MEAS=[["chest","Chest"],["waist","Waist"],["hips","Hips"],["neck","Neck"],["arm","Arm"],["thigh","Thigh"],["calf","Calf"]];
 const CARDIO=["Run","Walk","Cycle","Swim","Row","Elliptical","Other"];
 const QUAL=["Poor","Fair","OK","Good","Great"],ENERGY=["Low","Moderate","Good"];
-const ACCENTS={warm:["Warm","#B54321","#FF9C73"],blue:["Blue","#1E5EDB","#5B95FF"],indigo:["Indigo","#5B45D6","#A296FF"],red:["Red","#C62F3B","#FF7B84"],orange:["Orange","#B04A08","#FF9D5C"],green:["Green","#1F7A4A","#5FCB8F"],pink:["Pink","#B83280","#FF85BF"]};
+const ACCENTS={blue:["Blue","#1E5EDB","#5B95FF"],indigo:["Indigo","#5B45D6","#A296FF"],red:["Red","#C62F3B","#FF7B84"],orange:["Orange","#B04A08","#FF9D5C"],green:["Green","#1F7A4A","#5FCB8F"],pink:["Pink","#B83280","#FF85BF"]};
 const HOME=[["glance","At a glance"],["week","Weekly check-in"],["energy","Energy"],["checkin","Weight, sleep and steps"],["bp","Blood pressure and pulse"],["dose","Doses"],["water","Water"],["targets","Targets"]];
 const DEF_GOALS={targetWeight:null,targetBodyFat:null,stepGoal:10000,sleepGoal:8,waterGoal:3,kcal:2400,protein:180,carbs:250,fat:70,plan:"maintain",weekGoal:3,bar:20};
 
@@ -631,7 +631,7 @@ function hiLine(){if(S.loading)return"Good to see you.";const t=today(),ks=Objec
   if(hasData(d))return n?`Good start today. ${n} of ${g} workouts done this week.`:"Good start today. Every bit you log counts.";
   return sk>0&&n===0?`${sk} good week${sk===1?"":"s"} in a row. Ready for the next one?`:n?`${n} of ${g} workouts done this week. How's today going?`:"A new week. How are you feeling today?"}
 function hiUpdate(){const p=document.getElementById("hi-line");if(!p)return;p.textContent=hiLine();view.querySelectorAll("[data-wd]").forEach(e=>{const on=hasData(S.days[e.dataset.wd]);if(on!==e.classList.contains("on")){e.classList.toggle("on",on);e.innerHTML=on?TICK:""}})}
-function customCard(){const L=homeCards(),ac=ACCENTS[S.goals.accent]?S.goals.accent:"warm";
+function customCard(){const L=homeCards(),ac=ACCENTS[S.goals.accent]?S.goals.accent:"blue";
   return`<div class="card" id="cust"><div class="cardhead"><div><h3>Make it yours</h3><p class="cap">Changes save as you go and show on all your devices.</p></div></div>
   <div class="field"><label for="g-name">Your name</label><div class="inp"><input id="g-name" data-g="name" data-t="text" type="text" maxlength="30" autocomplete="given-name" value="${esc(S.goals.name||"")}"></div></div>
   <div class="field" style="margin-top:14px"><label>App colour</label><div class="swatches" role="group" aria-label="App colour">${Object.entries(ACCENTS).map(([k,v])=>`<button class="sw" data-accent="${k}" aria-label="${v[0]}" aria-pressed="${ac===k}" style="background:${v[1]}"></button>`).join("")}</div></div>
@@ -641,11 +641,11 @@ function customCard(){const L=homeCards(),ac=ACCENTS[S.goals.accent]?S.goals.acc
   <div class="mbtns" style="margin-top:12px"><button class="btn small" data-cust>Done</button><button class="btn ghost small" data-hreset>Reset cards</button></div></div>`}
 function saveHome(fn){const L=homeCards();fn(L);const off=L.filter(x=>!x.on).map(x=>x.id);if(!S.goals.health&&(S.goals.home?.off||[]).includes("dose"))off.push("dose");S.goals.home={order:L.map(x=>x.id),off};goalsDirty=true;scheduleSave();renderView()}
 let lookNow="";
-function applyLook(k){k=ACCENTS[k]?k:"warm";if(k===lookNow)return;lookNow=k;const[,l,dk]=ACCENTS[k];let el=document.getElementById("look");if(!el){el=document.createElement("style");el.id="look";document.head.append(el)}
+function applyLook(k){k=ACCENTS[k]?k:"blue";if(k===lookNow)return;lookNow=k;const[,l,dk]=ACCENTS[k];let el=document.getElementById("look");if(!el){el=document.createElement("style");el.id="look";document.head.append(el)}
   const v=(c,ink,base)=>`--accent:${c};--accent-ink:${ink};--accent-soft:color-mix(in srgb,${c} 16%,${base});--fig-line:${c}`;
-  el.textContent=k==="warm"?"":`:root{${v(l,"#FFFFFF","#FFFFFF")}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${v(dk,"#2A120A","#2B201D")}}}:root[data-theme="dark"]{${v(dk,"#2A120A","#2B201D")}}`;
+  el.textContent=k==="blue"?"":`:root{${v(l,"#FFFFFF","#FFFFFF")}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${v(dk,"#06122B","#141E33")}}}:root[data-theme="dark"]{${v(dk,"#06122B","#141E33")}}`;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content",l);try{localStorage.setItem("tl-look",k)}catch(e){}}
-try{applyLook(localStorage.getItem("tl-look")||"warm")}catch(e){}
+try{applyLook(localStorage.getItem("tl-look")||"blue")}catch(e){}
 
 /* energy against sleep and lifts */
 function energyRows(){const c=ctx(),ks=Object.keys(c.days).filter(k=>{const t=tOf(k);return t>=c.from&&t<=c.to}),lift={};
