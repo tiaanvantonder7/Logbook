@@ -535,7 +535,7 @@ function hasData(d){if(!d)return false;
   if(d.macros&&Object.values(d.macros).some(num))return true;
   if((d.foods||[]).length)return true;
   if(d.workout&&(d.workout.name||d.workout.notes||num(d.workout.mins)||(d.workout.ex||[]).some(e=>e.n||setsOf(e).some(s=>num(s.w)||num(s.r)))))return true;
-  if((d.cardio||[]).some(c=>num(c.mins)||num(c.km)))return true;if(d.dose?.taken)return true;if(d.blood&&Object.values(d.blood).some(x=>num(x?.v)))return true;return false}
+  if((d.cardio||[]).some(c=>num(c.mins)||num(c.km)))return true;if(d.dose?.taken)return true;if(d.blood&&Object.values(d.blood).some(x=>num(x?.v)))return true;if(hasInbody(d))return true;return false}
 function getPath(o,p){return p.split(".").reduce((a,k)=>a==null?undefined:a[k],o)}
 function setPath(o,p,v){const ks=p.split(".");let a=o;for(let i=0;i<ks.length-1;i++){const k=ks[i],nk=ks[i+1];if(a[k]==null)a[k]=/^\d+$/.test(nk)?[]:{};a=a[k]}const last=ks[ks.length-1];if(v===undefined||v==="")delete a[last];else a[last]=v}
 
@@ -1064,6 +1064,39 @@ function mbOpen(M){S.mb=M?JSON.parse(JSON.stringify(M)):{id:null,n:"",portions:1
   const el=document.getElementById(S.mb.n?"mb-q":"mb-n");el?.focus();document.getElementById("mb")?.scrollIntoView({block:"start"})}
 function mbAddItem(F){if(!S.mb)return;S.mb.items.push(itemFromFood(F));S.dd.mb.open=false;const q=document.getElementById("mb-q");if(q)q.value="";renderMeals();
   const a=document.getElementById("mb-a-"+(S.mb.items.length-1));if(a){a.focus();a.select()}}
+/* recipe upload: reads a recipe sheet (Excel or CSV) into My meals, with a preview first */
+async function xlsxSheets(b){const V=new DataView(b.buffer,b.byteOffset,b.byteLength),T=new TextDecoder();let e=b.length-22;while(e>=0&&V.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw 0;
+  const Z={};let o=V.getUint32(e+16,true);for(let i=V.getUint16(e+10,true);i>0;i--){const nl=V.getUint16(o+28,true);Z[T.decode(b.subarray(o+46,o+46+nl))]={m:V.getUint16(o+10,true),z:V.getUint32(o+20,true),h:V.getUint32(o+42,true)};o+=46+nl+V.getUint16(o+30,true)+V.getUint16(o+32,true)}
+  const xml=async n=>{const x=Z[n];if(!x)return null;const a=x.h+30+V.getUint16(x.h+26,true)+V.getUint16(x.h+28,true),d=b.subarray(a,a+x.z),t=x.m?await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text():T.decode(d);return new DOMParser().parseFromString(t,"application/xml")},all=(x,t)=>x?[...x.getElementsByTagNameNS("*",t)]:[],txt=x=>all(x,"t").filter(t=>t.parentNode.localName!=="rPh").map(t=>t.textContent).join("");
+  const SS=all(await xml("xl/sharedStrings.xml"),"si").map(txt),rel={};all(await xml("xl/_rels/workbook.xml.rels"),"Relationship").forEach(x=>rel[x.getAttribute("Id")]=x.getAttribute("Target").replace(/^\/?(xl\/)?/,"xl/"));
+  const out=[];for(const sh of all(await xml("xl/workbook.xml"),"sheet")){const id=[...sh.attributes].find(a=>a.localName==="id"&&a.name!=="sheetId"),x=id&&await xml(rel[id.value]);if(!x)continue;const R=[];
+    all(x,"c").forEach(c=>{const m=(c.getAttribute("r")||"").match(/^([A-Z]+)(\d+)$/);if(!m||+m[2]>5000)return;const k=[...m[1]].reduce((a,l)=>a*26+l.charCodeAt(0)-64,0)-1,t=c.getAttribute("t"),v=all(c,"v")[0]?.textContent;if(k>200)return;const val=t==="s"?SS[+v]:t==="inlineStr"?txt(c):v;if(val==null||val==="")return;(R[m[2]-1]=R[m[2]-1]||[])[k]=val});
+    out.push({n:sh.getAttribute("name")||"",R:Array.from(R,x=>Array.from(x||[],y=>y==null?"":String(y)))})}return out}
+function recNum(x){x=String(x??"").trim();if(!/^[\d.,]+(e-?\d+)?\s*(g|ml|kcal|cal)?$/i.test(x))return null;if(/,/.test(x)&&!/\./.test(x))x=x.replace(",",".");else x=x.replace(/,/g,"");const n=parseFloat(x);return num(n)?n:null}
+function recipesIn(R,sheet){const out=[],H=[];R.forEach((x,i)=>{const at=q=>x.findIndex(c=>q.test(c.trim())),h={i,p:at(/^protein/i),c:at(/^carb/i),f:at(/^(total )?fat/i),k:at(/^(k?cal|energy)/i),w:at(/^(weight|grams?|amount|qty|quantity)/i),n:at(/^(ingr|food|item|name)/i),b:at(/^brand/i)};if(h.p>=0&&h.f>=0&&h.k>=0&&h.w>=0){if(h.n<0)h.n=0;H.push(h)}});
+  H.forEach((h,j)=>{let por=null,title="";for(let i=h.i-1;i>=Math.max(0,h.i-4,j?H[j-1].i+1:0);i--){const x=R[i],q=x.findIndex(c=>/serving|portion|makes/i.test(c)&&!/per /i.test(c));if(x.some(c=>/per (serving|portion)/i.test(c)))break;
+      if(q>=0&&por==null){const m=x[q].match(/(\d+([.,]\d+)?)/);por=m?recNum(m[1]):x.slice(q+1).map(recNum).find(num)??null}
+      const t=x.find((c,l)=>l!==q&&c.trim()&&recNum(c)==null);if(t&&!title)title=t.trim()}
+    const items=[],end=j+1<H.length?H[j+1].i:R.length;
+    for(let i=h.i+1;i<end;i++){const x=R[i],g=k=>recNum(x[k]);if(x.some(c=>/per (serving|portion)/i.test(c))||/^total/i.test((x[h.n]||"").trim()))break;
+      const nm=(x[h.n]||"").trim(),w=g(h.w);if(!nm||recNum(nm)!=null||!(w>0))continue;const y=R[i+1]||[],sub=!(y[h.n]||"").trim()&&!String(y[h.w]||"").trim()&&recNum(y[h.k])!=null;
+      let t=sub?{k:recNum(y[h.k]),p:recNum(y[h.p])||0,c:recNum(y[h.c])||0,f:recNum(y[h.f])||0}:null;if(!t){const k=g(h.k)||0,m=k<=9.5&&w>10?w:1;t={k:k*m,p:(g(h.p)||0)*m,c:(g(h.c)||0)*m,f:(g(h.f)||0)*m}}
+      const cnt=w<=12&&t.k/w>9.5,egg=/egg/i.test(nm),sg=cnt?(egg?50:100):100,gr=cnt?w*sg:w,q=v=>Math.round(v/gr*1e5)/1e3,br=h.b>=0?(x[h.b]||"").trim():"";
+      items.push({fid:"up:"+norm(nm).replace(/[^a-z0-9]+/g,"-"),n:nm+(br&&recNum(br)==null?` (${br})`:""),sl:cnt?(egg?"1 egg":"1 item"):"100 g",sg,k:q(t.k),p:q(t.p),c:q(t.c),f:q(t.f),amt:w,unit:cnt?"s":"g"})}
+    if(items.length)out.push({n:(title||sheet||"Recipe").slice(0,80),portions:Math.max(1,por||1),noPor:!por,items})});return out}
+async function recFile(file){S.rup=null;S.rupMsg="";try{const b=new Uint8Array(await file.arrayBuffer()),base=file.name.replace(/\.[^.]+$/,"");let sh;
+    if(b[0]===0x25&&b[1]===0x50)S.rupMsg="That's a PDF. Save the sheet as Excel or CSV, then upload that.";
+    else if(b[0]===0xD0&&b[1]===0xCF)S.rupMsg="That's an old Excel file. Save it as .xlsx or CSV, then upload that.";
+    else{sh=b[0]===0x50&&b[1]===0x4B?await xlsxSheets(b):[{n:base,R:csvRows(new TextDecoder(b[0]===0xFF&&b[1]===0xFE?"utf-16le":"utf-8").decode(b)).R}];const L=sh.flatMap(x=>recipesIn(x.R,/^sheet\s*\d*$/i.test(x.n)?base:x.n)).slice(0,200),by={};L.forEach(x=>by[norm(x.n).trim()]=x);
+      if(L.length)S.rup=Object.values(by);else S.rupMsg="I couldn't find a recipe in this file. It needs columns for ingredient, weight, protein, carbs, fat and calories."}}catch(e){S.rupMsg="I couldn't read that file."}
+  renderMeals();document.getElementById("recup")?.scrollIntoView({block:"center"})}
+function recOld(n){return(S.goals.myMeals||[]).find(x=>norm(x.n).trim()===norm(n).trim())}
+function recSave(){const L=S.rup;if(!L)return;const list=(S.goals.myMeals||[]).slice(),t=Date.now().toString(36);L.forEach((x,i)=>{const o=recOld(x.n),M={id:o?o.id:"x"+t+i.toString(36),n:x.n,portions:x.portions,items:x.items};if(o)list[list.indexOf(o)]=M;else list.push(M)});
+  S.goals.myMeals=list;goalsDirty=true;S.rup=null;S.rupMsg=`${L.length} recipe${L.length===1?"":"s"} saved in My meals.`;scheduleSave();renderView();document.getElementById("recup")?.scrollIntoView({block:"center"})}
+function recHtml(){const L=S.rup;return`<div id="recup" style="margin-top:12px">${L?`<div class="pick"><b>${L.length} recipe${L.length===1?"":"s"} found</b>${L.map(x=>{const t=mealTotals(x),n=x.portions;return`<p style="margin-top:10px"><b>${esc(x.n)}</b></p><p class="cap">Makes ${f(n,1)}${n===1?" portion":" portions"}. Per portion: ${macroLine({k:t.k/n,p:t.p/n,c:t.c/n,f:t.f/n})}${x.noPor?". <b>No servings number found, so check this.</b>":""}${recOld(x.n)?". <b>Replaces the meal you have with this name.</b>":""}</p><ul class="wlist">${x.items.map(it=>`<li><span>${esc(it.n)}</span><span>${it.unit==="g"?f(it.amt,0)+" g":f(it.amt,1)+" × "+it.sl.slice(2)} · ${f(it.k*itemG(it)/100,0)} kcal</span></li>`).join("")}</ul>`}).join("")}
+    <div class="datarow" style="margin-top:10px"><button class="btn small" data-recsave>Save ${L.length===1?"recipe":L.length+" recipes"}</button><button class="btn ghost small" data-reccancel>Cancel</button></div></div>`
+    :`<p class="cap" role="status" style="margin-bottom:8px">${esc(S.rupMsg||"Got a recipe sheet? Upload it as Excel or CSV.")}</p><button class="btn ghost small" data-recup>Upload recipe</button>`}
+  <input type="file" id="recfile" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/comma-separated-values,application/vnd.ms-excel,text/plain" aria-label="Recipe file" hidden></div>`}
 function renderMeals(){
   const el=document.getElementById("meals");if(!el)return;const list=S.goals.myMeals||[],B=S.mb;
   const mrow=M=>{const F=mealFood(M),ps=perServ(F),n=M.portions||1;
@@ -1071,7 +1104,7 @@ function renderMeals(){
       <div class="mbtns"><button class="btn ghost small" data-mbedit="${M.id}">Edit</button><button class="btn small" data-mbuse="${M.id}">Add</button></div></div>`};
   el.innerHTML=`${hd("book","My meals","Foods and recipes you eat often, added in one go",B?"":`<button class="btn ghost small" data-mbnew>+ New</button>`)}
   ${B?mbHtml(B):""}
-  ${list.length?`<div class="mlist">${list.map(mrow).join("")}</div>`:B?"":`<div class="empty" style="padding:10px 0">No meals yet. Tap + New, or use “Save as meal” on any meal you've logged above.</div>`}`;
+  ${list.length?`<div class="mlist">${list.map(mrow).join("")}</div>`:B?"":`<div class="empty" style="padding:10px 0">No meals yet. Tap + New, or use “Save as meal” on any meal you've logged above.</div>`}${B?"":recHtml()}`;
   if(B)mbTotals()}
 function mbHtml(B){const u=it=>it.liq?"ml":"g";
   return`<div class="pick" id="mb"><div class="pickhead"><b>${B.id?"Edit meal":"New meal"}</b><button class="rm" data-mbcancel aria-label="Close">×</button></div>
@@ -1508,12 +1541,53 @@ function cmpDates(){return Object.keys(S.days).filter(k=>num(S.days[k].bodyFat)|
 function cmpTable(){const L=cmpDates();if(L.length<2)return`<p class="cap">Measure on two different days and you can compare them here.</p>`;const old=L.slice(0,-1),d0=old.includes(S.cmp)?S.cmp:old[0],A=measAsOf(d0),B=measAsOf(L[L.length-1]),K=[["bodyFat","Body fat","%"],...MEAS.map(m=>[m[0],m[1],"cm"])].filter(k=>A[k[0]]||B[k[0]]);
   return`<div class="selrow"><label for="cmp">Compare with</label><div class="inp"><select id="cmp">${old.slice().reverse().map(k=>`<option value="${k}" ${k===d0?"selected":""}>${fd(k,{day:"numeric",month:"long",year:"numeric"})}</option>`).join("")}</select></div></div>
   <table class="cmp"><thead><tr><th></th><th>Then</th><th>Latest</th><th>Change</th></tr></thead><tbody>${K.map(([k,n,u])=>{const a=A[k]?.v,b=B[k]?.v,c=num(a)&&num(b)?b-a:null;return`<tr><td>${n} <span class="cap">${u}</span></td><td>${f(a)}</td><td><b>${f(b)}</b></td><td>${num(c)?(c>.049?"+":c<-.049?"−":"±")+f(Math.abs(c)):"–"}</td></tr>`}).join("")}</tbody></table>`}
+/* InBody scans: kept in the day's "inbody" field; weight and body fat also feed the normal charts */
+const IB=[["weight","Weight","kg",20,400,/^(body)?weight$/],["bf","Body fat","%",2,75,/^(percentbodyfat|bodyfatpercent(age)?|pbf|bodyfat)$/],["smm","Muscle mass","kg",5,120,/^(skeletalmusclemass|smm)$/],["bfm","Fat mass","kg",1,250,/^(bodyfatmass|bfm|fatmass)$/],["vf","Visceral fat","level",1,60,/^(visceralfatlevel|vfl)$/],["tbw","Body water","L",10,120,/^(totalbodywater|tbw)$/],["bmr","Resting burn","kcal",500,6000,/^(basalmetabolicrate|bmr)$/],["score","InBody score","points",1,150,/^(inbodyscore|score)$/]];
+function hasInbody(d){return!!(d&&d.inbody&&Object.values(d.inbody).some(num))}
+function csvRows(t){t=t.replace(/^\uFEFF/,"");const first=t.split(/\r?\n/).find(l=>l.trim())||"",sep=[",",";","\t"].map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0],R=[];let row=[],c="",q=false;
+  for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===sep){row.push(c);c=""}else if(x==="\n"||x==="\r"){if(x==="\r"&&t[i+1]==="\n")i++;row.push(c);R.push(row);row=[];c=""}else c+=x}
+  row.push(c);R.push(row);return{R:R.filter(x=>x.some(y=>y.trim())),sep}}
+function ibNames(h){const k=x=>x.toLowerCase().replace(/[^a-z0-9%]/g,"").replace(/%/g,"percent"),t=h.replace(/^\s*\d+\.\s*/,""),out=[k(t.replace(/\([^)]*\)|\[[^\]]*\]/g,""))];(t.match(/\(([^)]*)\)/g)||[]).forEach(x=>{const y=k(x);if(!/^(kg|lbs?|percent|l|kcal|cal|level|points?)$/.test(y))out.push(y)});return out}
+function ibParse(text){const{R,sep}=csvRows(text),fail=m=>({err:m});
+  const hi=R.findIndex((x,i)=>i<15&&x.some(h=>/date/i.test(h))&&x.some(h=>ibNames(h).some(n=>IB.some(c=>c[5].test(n)))));if(hi<0)return fail("I couldn't find InBody results in this file. It needs a date column and at least one of weight, muscle mass or body fat.");
+  const H=R[hi],col={};IB.forEach(c=>{let i=H.findIndex(h=>!/limit|normal|range|ideal|target|control|evaluation|percent of/i.test(h)&&ibNames(h).some(n=>c[5].test(n)));if(c[0]==="bf"&&i>=0&&/\bkg|\blb/i.test(H[i]))i=-1;if(i>=0)col[c[0]]=i});
+  const D=[/^test\s*date/i,/^date/i,/date/i].map(x=>H.findIndex(h=>x.test(h.replace(/^\s*\d+\.\s*/,"").trim())&&!/birth/i.test(h))).find(i=>i>=0);if(D==null)return fail("I couldn't find the test dates in this file.");
+  const who=H.findIndex(h=>/^(\d+\.\s*)?(name|id|user\s*id|member\s*id)$/i.test(h.trim())),B=R.slice(hi+1);if(who>=0&&new Set(B.map(x=>(x[who]||"").trim()).filter(Boolean)).size>1)return fail("This file has results for more than one person. Export only your own scans, then try again.");
+  const raw=B.map(x=>(x[D]||"").trim()),sl=raw.map(x=>x.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/)).filter(Boolean),dF=sl.some(m=>+m[1]>12),mF=sl.some(m=>+m[2]>12);if(dF&&mF)return fail("The dates in this file mix two formats, so I can't read them safely.");
+  const dt=x=>{let m=x.match(/^(\d{4})\D{0,3}(\d{1,2})\D{0,3}(\d{1,2})(?:\D*(\d{1,2}):?(\d{2}))?/),y,mo,d,t="";if(/^\d{8}/.test(x)){m=x.match(/^(\d{4})(\d\d)(\d\d)\D*(\d\d)?:?(\d\d)?/)}
+    if(m){[y,mo,d]=[m[1],m[2],m[3]];t=(m[4]||"00").padStart(2,"0")+(m[5]||"00")}else{m=x.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\D*(\d{1,2})?:?(\d{2})?/);if(!m)return null;[d,mo]=mF?[m[2],m[1]]:[m[1],m[2]];y=m[3];t=(m[4]||"00").padStart(2,"0")+(m[5]||"00");if(/pm/i.test(x)&&+t<1200)t=String(+t+1200)}
+    const k=`${y}-${mo.padStart(2,"0")}-${d.padStart(2,"0")}`,o=new Date(k+"T12:00:00Z");return isNaN(o)||o.toISOString().slice(0,10)!==k||k>today()||k<"2000"?null:{k,t}};
+  const nv=x=>{x=(x||"").trim();if(sep===";"||/^\d+,\d{1,2}$/.test(x))x=/\./.test(x)&&/,/.test(x)?x.replace(/\./g,"").replace(",","."):x.replace(",",".");else x=x.replace(/,(?=\d{3})/g,"");const m=x.match(/^-?\d+(\.\d+)?/);return m?parseFloat(m[0]):null};
+  const by={};let skip=0,odd=0;B.forEach((x,i)=>{const w=dt(raw[i]);if(!w){skip++;return}const v={};IB.forEach(([k,,u,lo,hi2])=>{if(col[k]==null)return;let n=nv(x[col[k]]);if(!num(n))return;if((u==="kg"||k==="tbw")&&/\blbs?\b/i.test(H[col[k]]+" "+x[col[k]].replace(/\d/g," ")))n*=.45359237;n=Math.round(n*10)/10;if(n<lo||n>hi2){odd++;return}v[k]=n});
+    if(!Object.keys(v).length){skip++;return}if(!by[w.k]||w.t>=by[w.k].t)by[w.k]={t:w.t,v}});
+  const L=Object.keys(by).sort().map(k=>({k,v:by[k].v}));return L.length?{L,skip,odd,guess:sl.length>0&&!dF&&!mF,cols:IB.filter(c=>col[c[0]]!=null).map(c=>c[1].replace("InBody ",""))}:fail("I found the columns, but no scans with a date and results I could read.")}
+async function ibFile(file){S.ibMsg="";S.ibp=null;try{const b=new Uint8Array(await file.arrayBuffer());
+    if(b[0]===0x50&&b[1]===0x4B)S.ibMsg="That's an Excel file. Open it, save it as CSV, then upload that.";else if(b[0]===0x25&&b[1]===0x50)S.ibMsg="That's a PDF. This needs the CSV file.";
+    else{const p=ibParse(new TextDecoder(b[0]===0xFF&&b[1]===0xFE?"utf-16le":b[0]===0xFE&&b[1]===0xFF?"utf-16be":"utf-8").decode(b));if(p.err)S.ibMsg=p.err;else S.ibp=p}}catch(e){S.ibMsg="I couldn't read that file."}
+  renderView();document.getElementById("ibcard")?.scrollIntoView({block:"start"})}
+function ibSet(d,k,n){const old=d.inbody?.[k];d.inbody=d.inbody||{};if(num(n))d.inbody[k]=n;else delete d.inbody[k];
+  if(k==="bf"){if(num(n))d.bodyFat=n;else if(d.bodyFat===old)delete d.bodyFat}
+  if(k==="weight"&&(!num(d.weight)||d.weight===old)){if(num(n))d.weight=n;else delete d.weight}if(!Object.keys(d.inbody).length)delete d.inbody}
+function ibSave(){const p=S.ibp;if(!p)return;p.L.forEach(({k,v})=>{const d=S.days[k]||(S.days[k]={kind:"day",date:k});Object.keys(v).forEach(x=>ibSet(d,x,v[x]));pending.add(k)});S.ibp=null;S.av.at=null;if(S.date<p.L[p.L.length-1].k)S.date=today();S.ibMsg=`${p.L.length} scan${p.L.length===1?"":"s"} added.`;scheduleSave();renderView();document.getElementById("ibcard")?.scrollIntoView({block:"start"})}
+function ibCard(){const D=Object.keys(S.days).filter(k=>k<=S.date&&hasInbody(S.days[k])).sort(),k=D[D.length-1],o=D[D.length-2],A=k&&S.days[k].inbody,B=o&&S.days[o].inbody,p=S.ibp,d=day(),y={day:"numeric",month:"short",year:"numeric"};
+  const tl=IB.slice(1,7).filter(([x])=>A&&(num(A[x])||(B&&num(B[x])))).map(([x,l,u])=>{const c=B&&num(A[x])&&num(B[x])?A[x]-B[x]:null,z=x==="bmr"||x==="vf"?0:1;return`<div class="gl"><span class="k">${l}</span><span class="v">${f(A[x],z)}<small>${u}</small></span><span class="s">${num(c)?(Math.abs(c)<.05?"no change":(c>0?"+":"−")+f(Math.abs(c),z)+" "+u):" "}</span></div>`}).join("");
+  const bw=p?p.L.filter(x=>num(x.v.bf)&&num(S.days[x.k]?.bodyFat)&&S.days[x.k].bodyFat!==x.v.bf).length:0,n=p?p.L.length:0,lst=p&&p.L[n-1];
+  return`<div class="card" id="ibcard">${hd("user","InBody",k?`Scan from ${fd(k,y)}${o?`, compared with ${fd(o,y)}`:""}`:"No scans yet")}
+  ${p?`<div class="pick" style="margin-top:0"><b>${n} scan${n===1?"":"s"} found</b><p class="cap">${n===1?fd(lst.k,y):`${fd(p.L[0].k,y)} to ${fd(lst.k,y)}`}. Columns read: ${esc(p.cols.join(", ").toLowerCase())}.</p>
+    <ul class="wlist"><li><span>Latest scan</span><span>${fd(lst.k,y)}</span></li>${IB.filter(c=>num(lst.v[c[0]])).map(c=>`<li><span>${c[1]}</span><span>${f(lst.v[c[0]],1)} ${c[2]}</span></li>`).join("")}</ul>
+    ${p.guess?`<p class="cap"><b>Check the date.</b> I read it as day, then month.</p>`:""}${p.skip?`<p class="cap">${p.skip} row${p.skip===1?"":"s"} left out: no usable date or results.</p>`:""}${p.odd?`<p class="cap">${p.odd} value${p.odd===1?"":"s"} left out because ${p.odd===1?"it looks":"they look"} wrong.</p>`:""}${bw?`<p class="cap">Body fat you logged on ${bw} of these days will change to the InBody number.</p>`:""}
+    <div class="datarow" style="margin-top:10px"><button class="btn small" data-ibsave>Save ${n===1?"scan":n+" scans"}</button><button class="btn ghost small" data-ibcancel>Cancel</button></div></div>`
+  :`${tl?`<div class="glance">${tl}</div>`:""}<p class="cap" id="ib-msg" role="status" style="margin-top:${tl?10:0}px">${esc(S.ibMsg||(k?"":"Upload the CSV file from InBody. You'll see what it found before anything is saved."))}</p>
+    <div class="datarow" style="margin-top:10px"><button class="btn small" data-ibup>Upload CSV</button></div>
+    <details class="more" id="ibtype" ${S.ibOpen?"open":""}><summary>Type in a scan</summary><p class="cap" style="margin-bottom:8px">For ${fd(S.date,y)}. Change the date at the top for another day.</p><div class="fields">${IB.map(([x,l,u])=>inp("inbody."+x,l,u,d.inbody?.[x])).join("")}</div></details>`}
+  <input type="file" id="ibcsv" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain" aria-label="InBody CSV file" hidden></div>`}
 function renderMeasure(){
   const d=day();
   CH={bw:w=>{const to=tOf(S.date),from=to-89*DAY,P=series(S.days,from,to,x=>x.weight);return P.length?lineChart(P,{w,from,to,avg:7,h:200,unit:" kg",goal:S.goals.targetWeight,goalLabel:"Goal "+f(S.goals.targetWeight)+" kg",label:"Weight over the last 90 days"}):`<div class="empty">Log your weight on the Daily tab to see it here.</div>`}};
   view.innerHTML=`${dateNav()}
   <div class="card">${hd("body","Body overview")}<div class="glance" id="b-tiles">${bodyTiles()}</div></div>
   <div class="card">${hd("line","Weight","Last 90 days. Dots are weigh-ins; the line is the 7-day average.")}<div class="chart" data-chart="bw"></div></div>
+  ${ibCard()}
   <div class="card">${hd("ruler","Log measurements","Same spot and time of day. Once a week is plenty.")}
     <div class="fields">${inp("bodyFat","Body fat","%",d.bodyFat)}${MEAS.map(([k,l])=>inp("meas."+k,l,"cm",d.meas?.[k])).join("")}</div></div>
   <div class="card">${hd("week","Compare measurements","")}<div id="cmpbox">${cmpTable()}</div></div>
@@ -1759,10 +1833,10 @@ async function dl(name,text){const say=t=>{const m=document.getElementById("imp-
   let D=null;try{D=await window.tlUse("downloads")}catch(e){}
   if(!D){say("Downloads aren't available in this view.");return}
   try{await D.save({filename:name,data:text});say("Saved "+name)}catch(e){const c=e&&e.code;say(c==="declined"?"Download cancelled.":c==="rate_limited"?"Finish the open save prompt first.":"Couldn't save the file here.")}}
-function toCSV(){const cols=["date","weight_kg","body_fat_pct","sleep_h","sleep_quality","energy_1to3","steps","water_l","bp_sys","bp_dia","bp_time","pulse","kcal","protein_g","carbs_g","fat_g","workout","workout_min","strength_volume_kg","cardio_min","cardio_km","workout_notes",...MEAS.map(m=>m[0]+"_cm"),"dose_taken","dose_site",...BLOOD.map(b=>b[0])];
+function toCSV(){const cols=["date","weight_kg","body_fat_pct","sleep_h","sleep_quality","energy_1to3","steps","water_l","bp_sys","bp_dia","bp_time","pulse","kcal","protein_g","carbs_g","fat_g","workout","workout_min","strength_volume_kg","cardio_min","cardio_km","workout_notes",...MEAS.map(m=>m[0]+"_cm"),"dose_taken","dose_site",...BLOOD.map(b=>b[0]),...IB.map(b=>"inbody_"+b[0])];
   const q=v=>v==null||v===""?"":/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:String(v),rd=v=>num(v)?Math.round(v):"";
   const rows=Object.keys(S.days).filter(k=>hasData(S.days[k])).sort().map(k=>{const d=S.days[k],m=dayMac(d)||{};
-    return[k,d.weight,d.bodyFat,d.sleep?.hours,d.sleep?.quality?QUAL[d.sleep.quality-1]:"",d.energy,d.steps,d.water,d.bp?.sys,d.bp?.dia,d.bp?.time,d.bp?.pulse,rd(m.kcal),rd(m.p),rd(m.c),rd(m.f),d.workout?.name,d.workout?.mins,volOf(d)||"",cardioMins(d)||"",(d.cardio||[]).reduce((a,c)=>a+(c.km||0),0)||"",d.workout?.notes,...MEAS.map(([x])=>d.meas?.[x]),d.dose?.taken?"yes":"",d.dose?.site,...BLOOD.map(([b])=>d.blood?.[b]?.v)].map(q).join(",")});
+    return[k,d.weight,d.bodyFat,d.sleep?.hours,d.sleep?.quality?QUAL[d.sleep.quality-1]:"",d.energy,d.steps,d.water,d.bp?.sys,d.bp?.dia,d.bp?.time,d.bp?.pulse,rd(m.kcal),rd(m.p),rd(m.c),rd(m.f),d.workout?.name,d.workout?.mins,volOf(d)||"",cardioMins(d)||"",(d.cardio||[]).reduce((a,c)=>a+(c.km||0),0)||"",d.workout?.notes,...MEAS.map(([x])=>d.meas?.[x]),d.dose?.taken?"yes":"",d.dose?.site,...BLOOD.map(([b])=>d.blood?.[b]?.v),...IB.map(([b])=>d.inbody?.[b])].map(q).join(",")});
   return[cols.join(","),...rows].join("\n")}
 async function importFile(file){const msg=()=>document.getElementById("imp-msg");try{const x=JSON.parse(await file.text());if(!x||typeof x.days!=="object")throw 0;
   let n=0;Object.keys(x.days).forEach(k=>{const v=x.days[k];if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&v&&typeof v==="object"){S.days[k]={...v,kind:"day",date:k};pending.add(k);n++}});
@@ -1771,13 +1845,13 @@ async function importFile(file){const msg=()=>document.getElementById("imp-msg")
 
 /* 5 · History */
 const HF=[["all","All"],["workout","Workouts"],["food","Food"],["body","Body"]];
-function histGroup(d,g){return g==="all"?hasData(d):g==="workout"?!!(d.workout&&(d.workout.name||(d.workout.ex||[]).length))||cardioMins(d)>0||(d.cardio||[]).some(c=>num(c.km)):g==="food"?dayKcal(d)!=null:num(d.weight)||num(d.bodyFat)||!!(d.meas&&Object.values(d.meas).some(num))||hasBlood(d)}
+function histGroup(d,g){return g==="all"?hasData(d):g==="workout"?!!(d.workout&&(d.workout.name||(d.workout.ex||[]).length))||cardioMins(d)>0||(d.cardio||[]).some(c=>num(c.km)):g==="food"?dayKcal(d)!=null:num(d.weight)||num(d.bodyFat)||!!(d.meas&&Object.values(d.meas).some(num))||hasBlood(d)||hasInbody(d)}
 function histPills(k,g){const d=S.days[k],kc=dayKcal(d),cm=cardioMins(d),p=[],pill=(k,tab,txt,cls="")=>`<button class="pill ${cls}" data-open="${k}" data-to="${tab}">${txt}</button>`;
     if(num(d.weight))p.push(pill(k,"daily",`${f(d.weight)} kg`));if(num(d.sleep?.hours))p.push(pill(k,"daily",`${f(d.sleep.hours)} h sleep`));if(num(d.energy))p.push(pill(k,"daily",`Energy ${d.energy} · ${ENERGY[d.energy-1]}`));if(num(d.steps))p.push(pill(k,"daily",`${f(d.steps,0)} steps`));if(num(d.water))p.push(pill(k,"daily",`${f(d.water,2)} L water`));if(num(d.bp?.sys)||num(d.bp?.dia))p.push(pill(k,"daily",`BP ${num(d.bp?.sys)?f(d.bp.sys,0):"–"}/${num(d.bp?.dia)?f(d.bp.dia,0):"–"}${d.bp?.time?" · "+esc(d.bp.time):""}`));if(num(d.bp?.pulse))p.push(pill(k,"daily",`${f(d.bp.pulse,0)} bpm`));
     if(num(kc))p.push(pill(k,"macros",`${f(kc,0)} kcal`,"m"));
     if(d.workout&&(d.workout.name||(d.workout.ex||[]).length))p.push(pill(k,"workout",esc(d.workout.name||"Workout"),"w"));
     if(cm)p.push(pill(k,"workout",`${f(cm,0)} min ${esc((d.cardio[0]?.type||"cardio").toLowerCase())}`,"w"));
-    if(num(d.bodyFat))p.push(pill(k,"measure",`${f(d.bodyFat)}% fat`,"b"));if(d.meas&&Object.values(d.meas).some(num))p.push(pill(k,"measure","Measured","b"));
+    if(num(d.bodyFat))p.push(pill(k,"measure",`${f(d.bodyFat)}% fat`,"b"));if(d.meas&&Object.values(d.meas).some(num))p.push(pill(k,"measure","Measured","b"));if(hasInbody(d))p.push(pill(k,"measure","InBody","b"));
     if(d.dose?.taken)p.push(pill(k,"daily","Doses ✓"));if(hasBlood(d)){const o=Object.values(d.blood).filter(isOut).length;p.push(pill(k,"measure",o?`Bloods · ${o} out of range`:"Bloods",o?"r":"b"))}
     
     if(g==="food"){const m=dayMac(d);if(m)p.push(pill(k,"macros",`P ${f(m.p,0)} · C ${f(m.c,0)} · F ${f(m.f,0)}`,"m"))}if(g==="workout"){const v=volOf(d);if(v)p.push(pill(k,"workout",`${f(v,0)} kg lifted`,"w"))}
@@ -1830,7 +1904,7 @@ function updateDerived(){
 const R={progress:renderProgress,daily:renderDaily,macros:renderMacros,workout:renderWorkout,measure:renderMeasure,history:renderHistory};
 function renderView(){view.className="view"+(S.tab==="progress"?" wide":S.tab==="daily"?" daily"+(isWide()?" two":""):"");if(!S.loading)applyLook(S.goals.accent);R[S.tab]();updateDerived();drawCharts();if(S.tab==="daily")maybeAutoReport()}
 function renderAll(){renderView()}
-function setTab(t){S.tab=t;S.wv=null;S.wPick=null;S.pl=null;S.addMeal=null;S.confirmClear=false;S.fedit=null;S.fe=null;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));renderView();window.scrollTo(0,0)}
+function setTab(t){S.tab=t;S.ibp=null;S.ibMsg="";S.wv=null;S.rup=null;S.rupMsg="";S.wPick=null;S.pl=null;S.addMeal=null;S.confirmClear=false;S.fedit=null;S.fe=null;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));renderView();window.scrollTo(0,0)}
 
 /* ---------- light / dark switch ---------- */
 const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -1890,6 +1964,10 @@ view.addEventListener("click",e=>{
   if(e.target.closest("[data-repstop]")){repCtl?.abort();return}
   if(e.target.closest("[data-speak]")){const r=S.days[S.date]?.report;if(speaking)stopSpeak();else if(r)speakText(r.text);return}
   const xp=e.target.closest("[data-export]");if(xp){const st=today();if(xp.dataset.export==="csv")dl(`training-logbook-${st}.csv`,toCSV());else dl(`training-logbook-backup-${st}.json`,JSON.stringify({app:"training-logbook",version:1,exported:new Date().toISOString(),goals:S.goals,days:S.days}));return}
+  if(e.target.closest("[data-recup]")){document.getElementById("recfile")?.click();return}
+  if(e.target.closest("[data-recsave]")){recSave();return}if(e.target.closest("[data-reccancel]")){S.rup=null;renderMeals();return}
+  if(e.target.closest("[data-ibup]")){document.getElementById("ibcsv")?.click();return}
+  if(e.target.closest("[data-ibsave]")){ibSave();return}if(e.target.closest("[data-ibcancel]")){S.ibp=null;renderView();return}
   if(e.target.closest("[data-import]")){document.getElementById("imp")?.click();return}
   const so=e.target.closest("[data-signout]");if(so){so.disabled=true;const m=document.getElementById("so-msg");if(m)m.textContent="Finishing sync…";let back;flush().then(()=>{back=clearDevice();return window.tlSignOut()}).then(ok=>{if(!ok){back();so.disabled=false;if(m)m.textContent="Some entries haven't synced yet. Connect to the internet, then sign out."}});return}
   const ud=e.target.closest("[data-undo]");if(ud){if(S.undo){S.days[S.undo.date]=S.undo.day;touch(S.undo.date);S.undo=null;renderView()}return}
@@ -1966,11 +2044,13 @@ view.addEventListener("input",e=>{
   const d=ensureDay();let v=t.value;if(t.dataset.t!=="text"){v=v===""?undefined:parseFloat(v);if(!num(v))v=undefined}else if(v==="")v=undefined;
   if(p.startsWith("meas.")||p==="bodyFat"||p==="weight")S.av.at=null;
   const mm=p.match(/^workout\.ex\.(\d+)\.sets\./);if(mm)matEx(d,+mm[1]);
-  setPath(d,p,v);
+  if(p.startsWith("inbody.")){ibSet(d,p.slice(7),v);S.av.at=null;const bi=document.getElementById("f-bodyFat");if(bi&&p==="inbody.bf")bi.value=num(d.bodyFat)?d.bodyFat:""}else setPath(d,p,v);
   if(/^bp\.(sys|dia|pulse)$/.test(p)&&v!==undefined&&!d.bp?.time&&S.date===today()){const n=new Date();d.bp.time=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0");const ti=document.getElementById("f-bp-time");if(ti)ti.value=d.bp.time}
   touch(S.date);updateDerived();
 });
 view.addEventListener("change",e=>{const t=e.target;
+  if(t.id==="recfile"){if(t.files&&t.files[0])recFile(t.files[0]);t.value="";return}
+  if(t.id==="ibcsv"){if(t.files&&t.files[0])ibFile(t.files[0]);t.value="";return}
   if(t.id==="imp"){if(t.files&&t.files[0])importFile(t.files[0]);t.value="";return}
   if("shgot" in t.dataset){const h=shop(),k=t.dataset.shgot;if(t.checked)h.done[k]=true;else delete h.done[k];shSave();[...view.querySelectorAll("[data-shgot]")].find(x=>x.dataset.shgot===k)?.focus();return}
   if(t.id&&t.id.startsWith("sh-"))return;
@@ -1993,7 +2073,7 @@ const isQ=t=>t&&(t.id==="fd-q"||t.id==="mb-q");
 view.addEventListener("focusin",e=>{if(isQ(e.target)){const px=e.target.id.slice(0,2);S.dd[px].open=true;renderDrop(px)}});
 view.addEventListener("focusout",e=>{if(isQ(e.target)){const px=e.target.id.slice(0,2);setTimeout(()=>{if(document.activeElement?.id!==px+"-q"){S.dd[px].open=false;renderDrop(px)}},150)}});
 view.addEventListener("pointerdown",e=>{if(e.target.closest(".drop"))e.preventDefault()});
-view.addEventListener("toggle",e=>{const t=e.target;if(t.id==="bpd")S.bpOpen=t.open;else if(t.id==="plancard")S.planOpen=t.open;else if(t.id==="figcard")S.figOpen=t.open;else if(t.id==="wkmore"){S.wkMore=t.open;t.firstElementChild.textContent=t.open?"Less":"More about this week"}else if(t.id==="quickcard")S.quickOpen=t.open;else if(t.id==="shopcard")S.shopOpen=t.open;else if(t.id==="wkform")S.wkOpen={m:mondayOf(S.date),v:t.open};else if(t.id==="dosecard")S.doseOpen=t.open;else if(t.id==="bloodcard")S.bloodOpen=t.open;else if(t.id==="bl-more"&&S.bl)S.bl.more=t.open},true);
+view.addEventListener("toggle",e=>{const t=e.target;if(t.id==="bpd")S.bpOpen=t.open;else if(t.id==="plancard")S.planOpen=t.open;else if(t.id==="figcard")S.figOpen=t.open;else if(t.id==="ibtype")S.ibOpen=t.open;else if(t.id==="wkmore"){S.wkMore=t.open;t.firstElementChild.textContent=t.open?"Less":"More about this week"}else if(t.id==="quickcard")S.quickOpen=t.open;else if(t.id==="shopcard")S.shopOpen=t.open;else if(t.id==="wkform")S.wkOpen={m:mondayOf(S.date),v:t.open};else if(t.id==="dosecard")S.doseOpen=t.open;else if(t.id==="bloodcard")S.bloodOpen=t.open;else if(t.id==="bl-more"&&S.bl)S.bl.more=t.open},true);
 view.addEventListener("keydown",e=>{const t=e.target;
   if(isQ(t)){const px=t.id.slice(0,2),st=S.dd[px],n=st.opts.length;
     if(e.key==="ArrowDown"){e.preventDefault();if(!st.open){st.open=true}else if(n)st.act=(st.act+1)%n;renderDrop(px)}
