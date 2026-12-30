@@ -1064,6 +1064,39 @@ function mbOpen(M){S.mb=M?JSON.parse(JSON.stringify(M)):{id:null,n:"",portions:1
   const el=document.getElementById(S.mb.n?"mb-q":"mb-n");el?.focus();document.getElementById("mb")?.scrollIntoView({block:"start"})}
 function mbAddItem(F){if(!S.mb)return;S.mb.items.push(itemFromFood(F));S.dd.mb.open=false;const q=document.getElementById("mb-q");if(q)q.value="";renderMeals();
   const a=document.getElementById("mb-a-"+(S.mb.items.length-1));if(a){a.focus();a.select()}}
+/* recipe upload: reads a recipe sheet (Excel or CSV) into My meals, with a preview first */
+async function xlsxSheets(b){const V=new DataView(b.buffer,b.byteOffset,b.byteLength),T=new TextDecoder();let e=b.length-22;while(e>=0&&V.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw 0;
+  const Z={};let o=V.getUint32(e+16,true);for(let i=V.getUint16(e+10,true);i>0;i--){const nl=V.getUint16(o+28,true);Z[T.decode(b.subarray(o+46,o+46+nl))]={m:V.getUint16(o+10,true),z:V.getUint32(o+20,true),h:V.getUint32(o+42,true)};o+=46+nl+V.getUint16(o+30,true)+V.getUint16(o+32,true)}
+  const xml=async n=>{const x=Z[n];if(!x)return null;const a=x.h+30+V.getUint16(x.h+26,true)+V.getUint16(x.h+28,true),d=b.subarray(a,a+x.z),t=x.m?await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text():T.decode(d);return new DOMParser().parseFromString(t,"application/xml")},all=(x,t)=>x?[...x.getElementsByTagNameNS("*",t)]:[],txt=x=>all(x,"t").filter(t=>t.parentNode.localName!=="rPh").map(t=>t.textContent).join("");
+  const SS=all(await xml("xl/sharedStrings.xml"),"si").map(txt),rel={};all(await xml("xl/_rels/workbook.xml.rels"),"Relationship").forEach(x=>rel[x.getAttribute("Id")]=x.getAttribute("Target").replace(/^\/?(xl\/)?/,"xl/"));
+  const out=[];for(const sh of all(await xml("xl/workbook.xml"),"sheet")){const id=[...sh.attributes].find(a=>a.localName==="id"&&a.name!=="sheetId"),x=id&&await xml(rel[id.value]);if(!x)continue;const R=[];
+    all(x,"c").forEach(c=>{const m=(c.getAttribute("r")||"").match(/^([A-Z]+)(\d+)$/);if(!m||+m[2]>5000)return;const k=[...m[1]].reduce((a,l)=>a*26+l.charCodeAt(0)-64,0)-1,t=c.getAttribute("t"),v=all(c,"v")[0]?.textContent;if(k>200)return;const val=t==="s"?SS[+v]:t==="inlineStr"?txt(c):v;if(val==null||val==="")return;(R[m[2]-1]=R[m[2]-1]||[])[k]=val});
+    out.push({n:sh.getAttribute("name")||"",R:Array.from(R,x=>Array.from(x||[],y=>y==null?"":String(y)))})}return out}
+function recNum(x){x=String(x??"").trim();if(!/^[\d.,]+(e-?\d+)?\s*(g|ml|kcal|cal)?$/i.test(x))return null;if(/,/.test(x)&&!/\./.test(x))x=x.replace(",",".");else x=x.replace(/,/g,"");const n=parseFloat(x);return num(n)?n:null}
+function recipesIn(R,sheet){const out=[],H=[];R.forEach((x,i)=>{const at=q=>x.findIndex(c=>q.test(c.trim())),h={i,p:at(/^protein/i),c:at(/^carb/i),f:at(/^(total )?fat/i),k:at(/^(k?cal|energy)/i),w:at(/^(weight|grams?|amount|qty|quantity)/i),n:at(/^(ingr|food|item|name)/i),b:at(/^brand/i)};if(h.p>=0&&h.f>=0&&h.k>=0&&h.w>=0){if(h.n<0)h.n=0;H.push(h)}});
+  H.forEach((h,j)=>{let por=null,title="";for(let i=h.i-1;i>=Math.max(0,h.i-4,j?H[j-1].i+1:0);i--){const x=R[i],q=x.findIndex(c=>/serving|portion|makes/i.test(c)&&!/per /i.test(c));if(x.some(c=>/per (serving|portion)/i.test(c)))break;
+      if(q>=0&&por==null){const m=x[q].match(/(\d+([.,]\d+)?)/);por=m?recNum(m[1]):x.slice(q+1).map(recNum).find(num)??null}
+      const t=x.find((c,l)=>l!==q&&c.trim()&&recNum(c)==null);if(t&&!title)title=t.trim()}
+    const items=[],end=j+1<H.length?H[j+1].i:R.length;
+    for(let i=h.i+1;i<end;i++){const x=R[i],g=k=>recNum(x[k]);if(x.some(c=>/per (serving|portion)/i.test(c))||/^total/i.test((x[h.n]||"").trim()))break;
+      const nm=(x[h.n]||"").trim(),w=g(h.w);if(!nm||recNum(nm)!=null||!(w>0))continue;const y=R[i+1]||[],sub=!(y[h.n]||"").trim()&&!String(y[h.w]||"").trim()&&recNum(y[h.k])!=null;
+      let t=sub?{k:recNum(y[h.k]),p:recNum(y[h.p])||0,c:recNum(y[h.c])||0,f:recNum(y[h.f])||0}:null;if(!t){const k=g(h.k)||0,m=k<=9.5&&w>10?w:1;t={k:k*m,p:(g(h.p)||0)*m,c:(g(h.c)||0)*m,f:(g(h.f)||0)*m}}
+      const cnt=w<=12&&t.k/w>9.5,egg=/egg/i.test(nm),sg=cnt?(egg?50:100):100,gr=cnt?w*sg:w,q=v=>Math.round(v/gr*1e5)/1e3,br=h.b>=0?(x[h.b]||"").trim():"";
+      items.push({fid:"up:"+norm(nm).replace(/[^a-z0-9]+/g,"-"),n:nm+(br&&recNum(br)==null?` (${br})`:""),sl:cnt?(egg?"1 egg":"1 item"):"100 g",sg,k:q(t.k),p:q(t.p),c:q(t.c),f:q(t.f),amt:w,unit:cnt?"s":"g"})}
+    if(items.length)out.push({n:(title||sheet||"Recipe").slice(0,80),portions:Math.max(1,por||1),noPor:!por,items})});return out}
+async function recFile(file){S.rup=null;S.rupMsg="";try{const b=new Uint8Array(await file.arrayBuffer()),base=file.name.replace(/\.[^.]+$/,"");let sh;
+    if(b[0]===0x25&&b[1]===0x50)S.rupMsg="That's a PDF. Save the sheet as Excel or CSV, then upload that.";
+    else if(b[0]===0xD0&&b[1]===0xCF)S.rupMsg="That's an old Excel file. Save it as .xlsx or CSV, then upload that.";
+    else{sh=b[0]===0x50&&b[1]===0x4B?await xlsxSheets(b):[{n:base,R:csvRows(new TextDecoder(b[0]===0xFF&&b[1]===0xFE?"utf-16le":"utf-8").decode(b)).R}];const L=sh.flatMap(x=>recipesIn(x.R,/^sheet\s*\d*$/i.test(x.n)?base:x.n)).slice(0,200),by={};L.forEach(x=>by[norm(x.n).trim()]=x);
+      if(L.length)S.rup=Object.values(by);else S.rupMsg="I couldn't find a recipe in this file. It needs columns for ingredient, weight, protein, carbs, fat and calories."}}catch(e){S.rupMsg="I couldn't read that file."}
+  renderMeals();document.getElementById("recup")?.scrollIntoView({block:"center"})}
+function recOld(n){return(S.goals.myMeals||[]).find(x=>norm(x.n).trim()===norm(n).trim())}
+function recSave(){const L=S.rup;if(!L)return;const list=(S.goals.myMeals||[]).slice(),t=Date.now().toString(36);L.forEach((x,i)=>{const o=recOld(x.n),M={id:o?o.id:"x"+t+i.toString(36),n:x.n,portions:x.portions,items:x.items};if(o)list[list.indexOf(o)]=M;else list.push(M)});
+  S.goals.myMeals=list;goalsDirty=true;S.rup=null;S.rupMsg=`${L.length} recipe${L.length===1?"":"s"} saved in My meals.`;scheduleSave();renderView();document.getElementById("recup")?.scrollIntoView({block:"center"})}
+function recHtml(){const L=S.rup;return`<div id="recup" style="margin-top:12px">${L?`<div class="pick"><b>${L.length} recipe${L.length===1?"":"s"} found</b>${L.map(x=>{const t=mealTotals(x),n=x.portions;return`<p style="margin-top:10px"><b>${esc(x.n)}</b></p><p class="cap">Makes ${f(n,1)}${n===1?" portion":" portions"}. Per portion: ${macroLine({k:t.k/n,p:t.p/n,c:t.c/n,f:t.f/n})}${x.noPor?". <b>No servings number found, so check this.</b>":""}${recOld(x.n)?". <b>Replaces the meal you have with this name.</b>":""}</p><ul class="wlist">${x.items.map(it=>`<li><span>${esc(it.n)}</span><span>${it.unit==="g"?f(it.amt,0)+" g":f(it.amt,1)+" × "+it.sl.slice(2)} · ${f(it.k*itemG(it)/100,0)} kcal</span></li>`).join("")}</ul>`}).join("")}
+    <div class="datarow" style="margin-top:10px"><button class="btn small" data-recsave>Save ${L.length===1?"recipe":L.length+" recipes"}</button><button class="btn ghost small" data-reccancel>Cancel</button></div></div>`
+    :`<p class="cap" role="status" style="margin-bottom:8px">${esc(S.rupMsg||"Got a recipe sheet? Upload it as Excel or CSV.")}</p><button class="btn ghost small" data-recup>Upload recipe</button>`}
+  <input type="file" id="recfile" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/comma-separated-values,application/vnd.ms-excel,text/plain" aria-label="Recipe file" hidden></div>`}
 function renderMeals(){
   const el=document.getElementById("meals");if(!el)return;const list=S.goals.myMeals||[],B=S.mb;
   const mrow=M=>{const F=mealFood(M),ps=perServ(F),n=M.portions||1;
@@ -1071,7 +1104,7 @@ function renderMeals(){
       <div class="mbtns"><button class="btn ghost small" data-mbedit="${M.id}">Edit</button><button class="btn small" data-mbuse="${M.id}">Add</button></div></div>`};
   el.innerHTML=`${hd("book","My meals","Foods and recipes you eat often, added in one go",B?"":`<button class="btn ghost small" data-mbnew>+ New</button>`)}
   ${B?mbHtml(B):""}
-  ${list.length?`<div class="mlist">${list.map(mrow).join("")}</div>`:B?"":`<div class="empty" style="padding:10px 0">No meals yet. Tap + New, or use “Save as meal” on any meal you've logged above.</div>`}`;
+  ${list.length?`<div class="mlist">${list.map(mrow).join("")}</div>`:B?"":`<div class="empty" style="padding:10px 0">No meals yet. Tap + New, or use “Save as meal” on any meal you've logged above.</div>`}${B?"":recHtml()}`;
   if(B)mbTotals()}
 function mbHtml(B){const u=it=>it.liq?"ml":"g";
   return`<div class="pick" id="mb"><div class="pickhead"><b>${B.id?"Edit meal":"New meal"}</b><button class="rm" data-mbcancel aria-label="Close">×</button></div>
@@ -1871,7 +1904,7 @@ function updateDerived(){
 const R={progress:renderProgress,daily:renderDaily,macros:renderMacros,workout:renderWorkout,measure:renderMeasure,history:renderHistory};
 function renderView(){view.className="view"+(S.tab==="progress"?" wide":S.tab==="daily"?" daily"+(isWide()?" two":""):"");if(!S.loading)applyLook(S.goals.accent);R[S.tab]();updateDerived();drawCharts();if(S.tab==="daily")maybeAutoReport()}
 function renderAll(){renderView()}
-function setTab(t){S.tab=t;S.ibp=null;S.ibMsg="";S.wv=null;S.wPick=null;S.pl=null;S.addMeal=null;S.confirmClear=false;S.fedit=null;S.fe=null;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));renderView();window.scrollTo(0,0)}
+function setTab(t){S.tab=t;S.ibp=null;S.ibMsg="";S.wv=null;S.rup=null;S.rupMsg="";S.wPick=null;S.pl=null;S.addMeal=null;S.confirmClear=false;S.fedit=null;S.fe=null;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));renderView();window.scrollTo(0,0)}
 
 /* ---------- light / dark switch ---------- */
 const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -1931,6 +1964,8 @@ view.addEventListener("click",e=>{
   if(e.target.closest("[data-repstop]")){repCtl?.abort();return}
   if(e.target.closest("[data-speak]")){const r=S.days[S.date]?.report;if(speaking)stopSpeak();else if(r)speakText(r.text);return}
   const xp=e.target.closest("[data-export]");if(xp){const st=today();if(xp.dataset.export==="csv")dl(`training-logbook-${st}.csv`,toCSV());else dl(`training-logbook-backup-${st}.json`,JSON.stringify({app:"training-logbook",version:1,exported:new Date().toISOString(),goals:S.goals,days:S.days}));return}
+  if(e.target.closest("[data-recup]")){document.getElementById("recfile")?.click();return}
+  if(e.target.closest("[data-recsave]")){recSave();return}if(e.target.closest("[data-reccancel]")){S.rup=null;renderMeals();return}
   if(e.target.closest("[data-ibup]")){document.getElementById("ibcsv")?.click();return}
   if(e.target.closest("[data-ibsave]")){ibSave();return}if(e.target.closest("[data-ibcancel]")){S.ibp=null;renderView();return}
   if(e.target.closest("[data-import]")){document.getElementById("imp")?.click();return}
@@ -2014,6 +2049,7 @@ view.addEventListener("input",e=>{
   touch(S.date);updateDerived();
 });
 view.addEventListener("change",e=>{const t=e.target;
+  if(t.id==="recfile"){if(t.files&&t.files[0])recFile(t.files[0]);t.value="";return}
   if(t.id==="ibcsv"){if(t.files&&t.files[0])ibFile(t.files[0]);t.value="";return}
   if(t.id==="imp"){if(t.files&&t.files[0])importFile(t.files[0]);t.value="";return}
   if("shgot" in t.dataset){const h=shop(),k=t.dataset.shgot;if(t.checked)h.done[k]=true;else delete h.done[k];shSave();[...view.querySelectorAll("[data-shgot]")].find(x=>x.dataset.shgot===k)?.focus();return}
