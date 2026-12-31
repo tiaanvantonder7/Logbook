@@ -474,6 +474,20 @@ details#wkform{margin-top:0;border-top:0}details#wkform>summary{font-size:inheri
 /* larger tap areas, same look */
 .setrow .rm,.tl .stp button{position:relative}.setrow .rm::after{content:"";position:absolute;inset:0 -8px 0 -4px}
 @media (max-width:375px){.setrow .rm::after{inset:0 -11px 0 -5px}.tl .stp button::after{content:"";position:absolute;inset:0 0 0 -4px}.tl .stp button:last-child::after{inset:0 -4px 0 0}}
+/* Macros: calm summary, four meals, usual foods, More */
+.macros .plus{width:44px;height:44px;border:0;border-radius:14px;background:var(--sunk);color:var(--accent);font-size:24px;font-weight:700;line-height:1;cursor:pointer;flex:none}
+.msum{padding:22px 20px}.mbig{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:12px}.mbig b{font-family:var(--f-display);font-weight:800;font-size:46px;line-height:1}.mbig b.over{color:var(--warn)}.mbig span{color:var(--muted);font-weight:600}
+#d-kbar .pbar{height:10px}#d-of{margin-top:8px}.macros .m3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.m3 b{display:block;font-size:16px}.m3 span{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+.mlist4{padding-block:6px}.mrh,.ar{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:10px;align-items:center;min-height:64px}.mr+.mr,.ar+.ar{border-top:1px solid var(--line)}
+.mrh .fn b,.ar .fn b{display:block;font-size:16.5px;font-weight:600}.mrh .fn b{font-weight:700}#usual[open]>summary{margin-bottom:0}.mrh .fn span{display:block;color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mk{color:var(--muted);font-weight:600;font-size:14.5px;white-space:nowrap}.mr.open .mrh .fn span{visibility:hidden;height:0}
+.mri{border-top:1px solid var(--line);padding-bottom:8px}.mri .frow{grid-template-columns:minmax(0,1fr) 60px 44px;row-gap:2px}.mri .frow .fm{grid-column:1;grid-row:2}.mri .frow .fk{grid-row:1;grid-column:2}.mri .frow .rm{grid-row:1/3;grid-column:3}
+.mnote{padding:0 6px}.acat{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}.acat select{min-height:44px;border:0;background:none;color:var(--accent);font:inherit;font-weight:700;padding:0 4px;max-width:100%;min-width:0}.macros .acat select option{color:var(--ink);background:var(--surface)}
+.uchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}.uchip{min-height:56px;border:0;border-radius:18px;background:var(--sunk);color:var(--ink);font:inherit;text-align:left;padding:8px 14px;cursor:pointer;min-width:0}.uchip b,.uchip span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.uchip b{font-size:15px}.uchip span{font-size:13px;color:var(--muted)}
+.fmsg{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-weight:600;font-size:14.5px}.fmsg:empty{display:none}
+.morebox>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;padding-block:10px;cursor:pointer}.morebox>summary::-webkit-details-marker{display:none}.morebox>summary span{margin-left:auto;color:var(--muted);font-size:14px;text-align:right}.morebox>summary::after,.asec>summary::after{content:"";width:9px;height:9px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);flex:none}.morebox[open]>summary::after,.asec[open]>summary::after{transform:rotate(-135deg) translateY(-3px)}.moreb{display:grid;gap:14px;margin-top:14px}
+.addtop{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.addtop h2{font-size:22px;outline:0}.macros .combo .inp svg{width:20px;height:20px;margin-left:14px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;flex:none}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.ash{font-size:14px;color:var(--muted);margin-top:14px;font-weight:700}
+.asecs{padding-block:4px}.asec+.asec{border-top:1px solid var(--line)}.asec>summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:56px;cursor:pointer}.asec>summary::-webkit-details-marker{display:none}.asec>summary span{margin-left:auto;color:var(--muted);font-size:14px}.asb{padding:4px 0 14px}.asb #recup{margin-top:0!important}
+@media (min-width:700px){.mlist4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;background:none;box-shadow:none;padding:0;align-items:start}.mlist4 .mr{background:var(--surface);border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:6px 16px}.msum .m3{gap:20px}}
 </style></head><body>
 
 <header>
@@ -999,7 +1013,7 @@ function macroLine(o){return`${f(o.k??o.kcal,0)} kcal · P ${f(o.p,1)} · C ${f(
 function dayMac(d){const m=d.macros||{},F=d.foods||[];if(!F.length&&!Object.values(m).some(num))return null;const s=k=>F.reduce((a,x)=>a+(x[k]||0),0);
   return{p:(m.p||0)+s("p"),c:(m.c||0)+s("c"),f:(m.f||0)+s("f"),kcal:(kcalOf(m)||0)+s("kcal")}}
 function dayKcal(d){const m=dayMac(d);return m?m.kcal:null}
-function unitOpts(F,cur,sl){const u=liquid(F)?"ml":"g";return`<option value="s" ${cur==="s"?"selected":""}>× ${esc(sl||F.sl)}</option><option value="g" ${cur==="g"?"selected":""}>${F.isMeal?"grams":u==="ml"?"millilitres":"grams"}</option>`}
+function unitOpts(F,cur,sl){const u=liquid(F)?"ml":"g";return`<option value="s" ${cur==="s"?"selected":""}>× ${esc(sl||F.sl)}</option>${F.quick?"":`<option value="g" ${cur==="g"?"selected":""}>${F.isMeal?"grams":u==="ml"?"millilitres":"grams"}</option>`}`}
 function convAmt(oldUnit,newUnit,amt,sg,typed){if(typed||oldUnit===newUnit||!num(amt)||!(sg>0))return amt;return newUnit==="g"?Math.round(amt*sg):Math.round(amt/sg*100)/100}
 const tagOf=F=>F.isMeal?' <em class="mine">Meal</em>':F.mine?' <em class="mine">Mine</em>':"";
 
@@ -1020,8 +1034,8 @@ function renderDrop(px="fd"){
   const a=document.getElementById(px+"-o-"+st.act);if(a)a.scrollIntoView({block:"nearest"})}
 function chooseOpt(px,F){if(!F)return;if(px==="fd")pickFood(F);else mbAddItem(F)}
 
-function pickFood(F){S.fsel={food:F,amt:1,unit:"s",meal:S.fsel?.meal||S.addMeal||defMeal()};S.dd.fd.open=false;S.fq="";const q=document.getElementById("fd-q");if(q)q.value="";renderDrop("fd");renderPick();
-  const a=document.getElementById("fd-amt");if(a){a.focus();a.select();a.closest(".card")?.scrollIntoView({block:"nearest"})}}
+function pickFood(F,amt=1,unit="s"){if(!document.getElementById("fd-pick"))openAdd(S.addMeal||defMeal());S.fmsg=null;fmsgPaint();S.fsel={food:F,amt,unit,meal:S.fsel?.meal||S.addMeal||defMeal()};S.dd.fd.open=false;S.fq="";const q=document.getElementById("fd-q");if(q)q.value="";renderDrop("fd");renderPick();
+  const a=document.getElementById("fd-amt");if(a){a.focus();a.select();document.getElementById("fd-pick").scrollIntoView({block:"center"})}}
 function renderPick(){
   const el=document.getElementById("fd-pick");if(!el)return;const sel=S.fsel;if(!sel){el.innerHTML="";return}
   const F=sel.food,ps=perServ(F),u=liquid(F)?"ml":"g";
@@ -1036,9 +1050,48 @@ function renderPick(){
 function updatePick(){const sel=S.fsel,el=document.getElementById("fd-prev");if(!sel||!el)return;const g=grams(sel),m=g/100,F=sel.food;
   el.textContent=g>0?`${f(g,0)} ${liquid(F)?"ml":"g"} = ${macroLine({k:F.k*m,p:F.p*m,c:F.c*m,f:F.f*m})}`:"Enter an amount";
   const b=view.querySelector("[data-fadd]");if(b){b.disabled=!(g>0);b.textContent="Add to "+sel.meal.toLowerCase()}}
-function addFood(){const sel=S.fsel;if(!sel)return;const g=grams(sel);if(!(g>0))return;const F=sel.food,m=g/100,r=v=>Math.round(v*10)/10;
-  const d=ensureDay();d.foods=(d.foods||[]).concat([{id:F.id,n:F.n,sl:F.sl,sg:r(F.sg),amt:sel.amt,unit:sel.unit,g:r(g),liq:liquid(F)||undefined,meal:sel.meal,kcal:Math.round(F.k*m),p:r(F.p*m),c:r(F.c*m),f:r(F.f*m)}]);
-  S.fsel=null;S.addMeal=null;touch(S.date);renderView()}
+function foodEntry(F,amt,unit,meal){const g=grams({food:F,amt,unit}),m=g/100,r=v=>Math.round(v*10)/10;if(!(g>0))return null;
+  return{id:F.id,n:F.n,sl:F.sl,sg:r(F.sg),amt,unit,g:r(g),liq:liquid(F)||undefined,meal,kcal:Math.round(F.k*m),p:r(F.p*m),c:r(F.c*m),f:r(F.f*m)}}
+function logEntry(x){const d=ensureDay();d.foods=(d.foods||[]).concat([x]);S.fmsg={t:`${x.n} added to ${x.meal.toLowerCase()}.`,date:S.date,x:JSON.stringify(x)};S.fsel=null;touch(S.date);renderView()}
+function addFood(){const sel=S.fsel;if(!sel)return;const x=foodEntry(sel.food,sel.amt,sel.unit,sel.meal);if(x)logEntry(x)}
+function undoFood(){const m=S.fmsg;if(!m)return;const d=S.days[m.date],i=(d?.foods||[]).map(y=>JSON.stringify(y)).lastIndexOf(m.x);if(i>=0){d.foods=d.foods.filter((_,j)=>j!==i);touch(m.date)}S.fmsg=null;renderView()}
+function fmsgHtml(){return S.fmsg?`<span>${esc(S.fmsg.t)}</span><button class="btn ghost small" data-fundo>Undo</button>`:""}
+function fmsgPaint(){const e=document.getElementById("fmsg");if(e)e.innerHTML=fmsgHtml()}
+
+/* usual and recent foods: read from the foods already saved on each day; nothing extra is stored */
+function foodHist(){const m=new Map(),from=addDays(today(),-60);Object.keys(S.days).sort().reverse().forEach(k=>(S.days[k].foods||[]).slice().reverse().forEach(x=>{if(!x.id||x.id==="quick"||!x.n)return;
+    const key=norm(x.n).trim();let o=m.get(key);if(!o)m.set(key,o={key,x,last:k,days:new Set(),por:new Map()});if(k>=from){o.days.add(k);const q=`${x.unit}|${x.amt}`,z=o.por.get(q)||{n:0,x};z.n++;o.por.set(q,z)}}));
+  return[...m.values()].map(o=>({key:o.key,last:o.last,days:o.days.size,x:[...o.por.values()].sort((a,b)=>b.n-a.n)[0]?.x||o.x}))}
+function usualFoods(n=6,skip=[]){return foodHist().filter(o=>o.days>=2&&!skip.includes(o.key)).sort((a,b)=>b.days-a.days||b.last.localeCompare(a.last)).slice(0,n)}
+/* same portion again: worked out by the normal calculation, or copied as it was if that food has since been deleted */
+function againEntry(x,meal){const F=foodById(x.id),e=F&&foodEntry(F,x.amt,x.unit||"s",meal);if(e)return e;const y={...x,meal};return y}
+function histBy(key){return foodHist().find(o=>o.key===key)}
+function porText(x){const u=x.liq?"ml":"g";return x.unit==="g"?`${f(x.g,0)} ${u}`:`${x.amt===1?"":f(x.amt,2)+" × "}${x.sl||""}`}
+function againRow(o){const e=againEntry(o.x,"");return`<div class="ar"><button class="fn fbtn" data-fpick="${esc(o.key)}" aria-label="${esc(e.n)}, change the amount"><b>${esc(e.n)}</b><span>${esc(porText(e))}</span></button><span class="fk">${f(e.kcal,0)}<small> kcal</small></span><button class="plus" data-fagain="${esc(o.key)}" aria-label="Add ${esc(e.n)}">+</button></div>`}
+
+/* Add to [meal]: its own screen; the phone's Back button closes it */
+function openAdd(meal){S.addMeal=meal;S.mScroll=window.scrollY;S.mv="add";S.fsel=null;S.fnew=false;S.fmsg=null;S.fedit=null;S.fe=null;S.asec=S.rup?"rec":null;S.rupMsg="";try{if(history.state?.tl!=="add")history.pushState({tl:"add"},"")}catch(e){}renderView();window.scrollTo(0,0);document.getElementById("addh")?.focus({preventScroll:true})}
+function leaveAdd(){S.mv=null;S.addMeal=null;S.fsel=null;S.fnew=false;S.fq="";S.dd.fd.open=false;S.qk=null;S.fmsg=null;try{if(history.state?.tl==="add")history.back()}catch(e){}}
+function closeAdd(){const y=S.mScroll||0;leaveAdd();renderView();window.scrollTo(0,y)}
+window.addEventListener("popstate",()=>{if(S.mv==="add"&&S.tab==="macros"){const y=S.mScroll||0;leaveAdd();renderView();window.scrollTo(0,y)}});
+function renderAdd(){const G=S.goals,m=S.addMeal||defMeal(),H=foodHist(),rec=H.slice().sort((a,b)=>b.last.localeCompare(a.last)).slice(0,4),us=usualFoods(5,rec.map(o=>o.key)),ML=S.goals.myMeals||[],q=S.qk||{},sec=(id,t,cap,body)=>`<details class="asec" data-asec="${id}" ${S.asec===id?"open":""}><summary><b>${t}</b><span>${cap}</span></summary><div class="asb">${body}</div></details>`,
+    n=(k,l,u)=>`<div class="field"><label for="qk-${k}">${l}</label><div class="inp"><input id="qk-${k}" data-qk="${k}" type="number" inputmode="decimal" step="any" min="0" value="${q[k]??""}"><em>${u}</em></div></div>`;
+  view.innerHTML=`<div class="card" id="foodcard"><div class="addtop"><h2 id="addh" tabindex="-1">Add to ${m.toLowerCase()}</h2><button class="btn ghost small" data-addclose>Done</button></div>
+    ${S.date===today()?"":`<p class="cap" style="margin-bottom:8px">${fd(S.date,{weekday:"long",day:"numeric",month:"long"})}</p>`}
+    <div class="field combo"><label for="fd-q" class="vh">Search foods</label><div class="inp">${ico("search")}<input id="fd-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fd-list" autocomplete="off" placeholder="Search food" value="${esc(S.fq||"")}"></div>
+      <div id="fd-list" class="drop" role="listbox" aria-label="Foods" hidden></div></div>
+    <div class="acat"><label for="fd-cat">Look in</label><select id="fd-cat">${FCATS.filter(c=>(c[0]!=="mine"||(G.myFoods||[]).length)&&(c[0]!=="meals"||ML.length)).map(([v,l])=>`<option value="${v}" ${S.fcat===v?"selected":""}>${l}</option>`).join("")}</select></div>
+    <div id="fd-pick"></div><div id="fmsg" class="fmsg" role="status">${fmsgHtml()}</div>
+    ${rec.length?`<h3 class="ash">Recently eaten</h3>${rec.map(againRow).join("")}`:""}
+    ${us.length?`<h3 class="ash">Often eaten</h3>${us.map(againRow).join("")}`:""}</div>
+  <div class="card asecs">
+    ${sec("meals","Saved meals",ML.length?`${ML.length} saved`:"None yet",ML.length?ML.map(M=>{const F=mealFood(M),ps=perServ(F);return`<div class="ar"><button class="fn fbtn" data-mbuse="${esc(M.id)}" aria-label="${esc(M.n)}, change the amount"><b>${esc(M.n)}</b><span>${F.sl}</span></button><span class="fk">${f(ps.k,0)}<small> kcal</small></span><button class="plus" data-mbadd="${esc(M.id)}" aria-label="Add ${esc(M.n)}">+</button></div>`}).join(""):`<p class="cap">Open a meal on the Macros screen and tap Save as meal, or make one under More.</p>`)}
+    ${sec("quick","Just enter calories","No food needed",`<div class="fields">${n("k","Calories","kcal")}${n("p","Protein (optional)","g")}${n("c","Carbs (optional)","g")}${n("f","Fat (optional)","g")}</div><p class="cap" id="qk-msg" role="status" style="margin:8px 0">Leave calories empty to work them out from the grams.</p><button class="btn" data-qkadd>Add to ${m.toLowerCase()}</button>`)}
+    ${sec("rec","Upload recipe","Excel or CSV",'<div id="recbox"></div>')}
+    ${sec("own","Add your own food","From the label",'<div id="fd-new"></div>')}</div>`;
+  renderPick();if(S.asec==="own")S.fnew=true;renderNew();renderMeals()}
+function quickAdd(){const q=S.qk||{},v=k=>num(q[k])&&q[k]>0?q[k]:0,r=x=>Math.round(x*10)/10,k=v("k")||Math.round(v("p")*4+v("c")*4+v("f")*9);if(!(k>0)){document.getElementById("qk-msg").textContent="Enter the calories, or at least one of the grams.";return}
+  S.qk=null;logEntry({id:"quick",n:"Quick calories",sl:"1 entry",sg:100,amt:1,unit:"s",g:100,meal:S.addMeal||defMeal(),kcal:Math.round(k),p:r(v("p")),c:r(v("c")),f:r(v("f"))})}
 
 /* own foods */
 function renderNew(){const el=document.getElementById("fd-new");if(!el)return;if(!S.fnew){el.innerHTML="";return}
@@ -1056,12 +1109,12 @@ function saveFood(){const v=id=>document.getElementById(id)?.value.trim(),nv=id=
   const kk=num(k)&&k>0?k:Math.round(p*4+c*4+fa*9);if(!(kk>0)){msg.textContent="Enter the energy or at least one macro.";return}
   const F={id:"m"+Date.now().toString(36),n,sl:v("fn-sl")||"1 serving",sg,k:kk,p,c,f:fa,al:""};
   S.goals.myFoods=(S.goals.myFoods||[]).concat([F]);goalsDirty=true;scheduleSave();S.fnew=false;S.fnewName="";renderNew();
-  if(S.mbAddTarget){S.mbAddTarget=false;mbAddItem({...F,cat:"mine",mine:true})}else pickFood({...F,cat:"mine",mine:true})}
+  S.asec=null;if(S.mbAddTarget){S.mbAddTarget=false;mbAddItem({...F,cat:"mine",mine:true})}else pickFood({...F,cat:"mine",mine:true})}
 
 /* my meals */
 function itemFromFood(F,amt=1,unit="s"){const r=v=>Math.round(v*100)/100;return{fid:F.id,n:F.n,sl:F.sl,sg:r(F.sg),k:r(F.k),p:r(F.p),c:r(F.c),f:r(F.f),liq:liquid(F)||undefined,amt,unit}}
-function mbOpen(M){S.mb=M?JSON.parse(JSON.stringify(M)):{id:null,n:"",portions:1,items:[]};S.mbDel=false;S.dd.mb={open:false,act:-1,opts:[]};renderMeals();
-  const el=document.getElementById(S.mb.n?"mb-q":"mb-n");el?.focus();document.getElementById("mb")?.scrollIntoView({block:"start"})}
+function mbOpen(M){if(!document.getElementById("meals")||!S.moreOpen){if(S.mv)leaveAdd();S.moreOpen=true;renderView()}S.mb=M?JSON.parse(JSON.stringify(M)):{id:null,n:"",portions:1,items:[]};S.mbDel=false;S.dd.mb={open:false,act:-1,opts:[]};renderMeals();
+  const el=S.mb.items.length?null:document.getElementById(S.mb.n?"mb-q":"mb-n");el?.focus();document.getElementById("mb")?.scrollIntoView({block:"start"})}
 function mbAddItem(F){if(!S.mb)return;S.mb.items.push(itemFromFood(F));S.dd.mb.open=false;const q=document.getElementById("mb-q");if(q)q.value="";renderMeals();
   const a=document.getElementById("mb-a-"+(S.mb.items.length-1));if(a){a.focus();a.select()}}
 /* recipe upload: reads a recipe sheet (Excel or CSV) into My meals, with a preview first */
@@ -1098,6 +1151,7 @@ function recHtml(){const L=S.rup;return`<div id="recup" style="margin-top:12px">
     :`<p class="cap" role="status" style="margin-bottom:8px">${esc(S.rupMsg||"Got a recipe sheet? Upload it as Excel or CSV.")}</p><button class="btn ghost small" data-recup>Upload recipe</button>`}
   <input type="file" id="recfile" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/comma-separated-values,application/vnd.ms-excel,text/plain" aria-label="Recipe file" hidden></div>`}
 function renderMeals(){
+  const rb=document.getElementById("recbox");if(rb)rb.innerHTML=recHtml();
   const el=document.getElementById("meals");if(!el)return;const list=S.goals.myMeals||[],B=S.mb;
   const mrow=M=>{const F=mealFood(M),ps=perServ(F),n=M.portions||1;
     return`<div class="mrow"><div class="fn"><b>${esc(M.n)}</b><span>${M.items.length} item${M.items.length===1?"":"s"}${n>1?` · makes ${f(n,1)} portions`:""} · ${n>1?"per portion: ":""}${macroLine(ps)}</span></div>
@@ -1162,15 +1216,16 @@ async function shShare(){const h=shop(),I=shItems().filter(x=>!h.done[x.key]),sa
 /* eaten list, with editing */
 function entSg(x){return x.sg||(x.unit==="s"&&x.amt?x.g/x.amt:foodById(x.id)?.sg)||100}
 function foodList(d){const F=d.foods||[];
-  return MEALS.map(m=>{const items=F.map((x,i)=>({x,i})).filter(o=>(o.x.meal||"Snacks")===m);const tk=items.reduce((a,o)=>a+(o.x.kcal||0),0),canSave=items.some(o=>{const Fd=foodById(o.x.id);return Fd&&!Fd.isMeal});
-    return`<div class="meal"><div class="mealh"><span>${m}</span><span>${canSave?`<button class="linkbtn mini" data-mbfrom="${m}">Save as meal</button>`:""}${f(tk,0)} kcal<button class="addto" data-addto="${m}" aria-label="Add to ${m.toLowerCase()}">+</button></span></div>${items.length?"":`<div class="none">Nothing yet</div>`}${items.map(({x,i})=>{
+  return MEALS.map(m=>{const items=F.map((x,i)=>({x,i})).filter(o=>(o.x.meal||"Snacks")===m);const tk=items.reduce((a,o)=>a+(o.x.kcal||0),0),canSave=items.some(o=>{const Fd=foodById(o.x.id);return Fd&&!Fd.isMeal}),open=items.length>0&&(S.mOpen===m||items.some(o=>o.i===S.fedit));
+    return`<div class="mr${open?" open":""}"><div class="mrh"><button class="fn fbtn" ${items.length?`data-mopen="${m}" aria-expanded="${open}"`:`data-addto="${m}"`}><b>${m}</b><span>${items.length?esc(items.map(o=>o.x.n).join(" · ")):"Nothing yet"}</span></button><span class="mk">${items.length?f(tk,0)+" kcal":""}</span><button class="plus" data-addto="${m}" aria-label="Add to ${m.toLowerCase()}">+</button></div>
+    ${open?`<div class="mri">${items.map(({x,i})=>{
       if(S.fedit===i)return editRow(x,i);
-      const u=x.liq?"ml":"g",isM=x.id?.startsWith("meal:"),amt=isM&&x.unit!=="g"?`${x.amt===1?"":f(x.amt,2)+" × "}${esc(x.sl)}`:x.unit==="g"?`${f(x.g,0)} ${u}`:`${x.amt===1?"":f(x.amt,2)+" × "}${esc(x.sl)} · ${f(x.g,0)} ${u}`;
-      return`<div class="frow"><button class="fn fbtn" data-fedit="${i}" aria-label="Edit ${esc(x.n)}"><b>${esc(x.n)}${x.id?.startsWith("meal:")?' <em class="mine">Meal</em>':""}</b><span>${amt} · <u>edit</u></span></button><div class="fm">P ${f(x.p,0)} · C ${f(x.c,0)} · F ${f(x.f,0)}</div><div class="fk">${f(x.kcal,0)}<small> kcal</small></div><button class="rm" data-frm="${i}" aria-label="Remove ${esc(x.n)}">×</button></div>`}).join("")}</div>`}).join("")}
+      const u=x.liq?"ml":"g",isM=x.id?.startsWith("meal:"),amt=x.id==="quick"?"entered by hand":isM&&x.unit!=="g"?`${x.amt===1?"":f(x.amt,2)+" × "}${esc(x.sl)}`:x.unit==="g"?`${f(x.g,0)} ${u}`:`${x.amt===1?"":f(x.amt,2)+" × "}${esc(x.sl)} · ${f(x.g,0)} ${u}`;
+      return`<div class="frow"><button class="fn fbtn" data-fedit="${i}" aria-label="Edit ${esc(x.n)}"><b>${esc(x.n)}</b><span>${amt} · <u>edit</u></span></button><div class="fm">P ${f(x.p,0)} · C ${f(x.c,0)} · F ${f(x.f,0)}</div><div class="fk">${f(x.kcal,0)}<small> kcal</small></div><button class="rm" data-frm="${i}" aria-label="Remove ${esc(x.n)}">×</button></div>`}).join("")}${canSave?`<button class="linkbtn mini" data-mbfrom="${m}">Save as meal</button>`:""}</div>`:""}</div>`}).join("")}
 function editRow(x,i){const E=S.fe;return`<div class="pick erow"><div class="pickhead"><b>${esc(x.n)}</b><button class="rm" data-fecancel aria-label="Cancel">×</button></div>
   <div class="fields pickf">
     <div class="field"><label for="fe-amt">Amount</label><div class="inp"><input id="fe-amt" type="number" inputmode="decimal" step="any" min="0" value="${E.amt??""}"></div></div>
-    <div class="field"><label for="fe-unit">Unit</label><div class="inp"><select id="fe-unit">${unitOpts({cat:x.liq?"K":""},E.unit,x.sl)}</select></div></div>
+    <div class="field"><label for="fe-unit">Unit</label><div class="inp"><select id="fe-unit">${unitOpts({cat:x.liq?"K":"",quick:x.id==="quick"},E.unit,x.sl)}</select></div></div>
     <div class="field"><label for="fe-meal">Meal</label><div class="inp"><select id="fe-meal">${MEALS.map(m=>`<option ${E.meal===m?"selected":""}>${m}</option>`).join("")}</select></div></div></div>
   <div class="pickfoot"><span class="derived" id="fe-prev"></span><span class="mbtns"><button class="btn danger small" data-frm="${i}">Remove</button><button class="btn small" data-fesave>Save</button></span></div></div>`}
 function feGrams(){const E=S.fe;return E.unit==="g"?(E.amt||0):(E.amt||0)*E.sg}
@@ -1186,26 +1241,24 @@ function renderMacros(){
   const d=day(),G=S.goals,isToday=S.date===today();
   if(S.fedit!=null&&!(d.foods||[])[S.fedit]){S.fedit=null;S.fe=null}
   CH={};
+  if(S.mv==="add"){renderAdd();return}
+  const U=usualFoods(6),um=S.uMeal||defMeal(),mq=d.macros||{},wd=kcalOf(mq);
   view.innerHTML=`${dateNav()}
-  <div class="card">${hd("pie",isToday?"Eaten today":"Eaten on "+fd(S.date,{day:"numeric",month:"long"}),`<span id="d-left"></span>`)}<div class="nut"><div class="ring" id="d-kcal"></div><div id="d-meters"></div></div></div>
-  <div class="acts"><button class="act main" data-go="food">${ico("search")}Search food</button><button class="act" data-go="quick">${ico("bolt")}Quick add</button><button class="act" data-go="meals">${ico("book")}My meals</button></div>
-  <div class="card" id="foodcard">${hd("search","Add food","Values are averages, so check the label on packaged food.")}
-    <div class="fsearch">
-      <div class="field"><label for="fd-cat">Category</label><div class="inp"><select id="fd-cat">${FCATS.filter(c=>(c[0]!=="mine"||(G.myFoods||[]).length)&&(c[0]!=="meals"||(G.myMeals||[]).length)).map(([v,l])=>`<option value="${v}" ${S.fcat===v?"selected":""}>${l}</option>`).join("")}</select></div></div>
-      <div class="field combo"><label for="fd-q">Search foods</label><div class="inp"><input id="fd-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="fd-list" autocomplete="off" placeholder="e.g. chicken, oats, banana" value="${esc(S.fq||"")}"></div>
-        <div id="fd-list" class="drop" role="listbox" aria-label="Foods" hidden></div></div>
-    </div>
-    <div id="fd-pick"></div>
-    <div><button class="linkbtn" data-fnew="1">Can't find it? Add your own food</button></div>
-    <div id="fd-new"></div></div>
-  <div class="card">${hd("cal","Meals","Tap a food to change it, or + to add to that meal.")}${foodList(d)}</div>
-  <details class="card" id="quickcard"${S.quickOpen??Object.values(d.macros||{}).some(num)?" open":""}><summary>${hd("bolt","Quick add","For a meal you've already counted elsewhere")}</summary>
-    <p class="cap" style="margin:10px 0">Grams of each macro. Calories work out from them unless you type your own.</p><div class="fields">${inp("macros.p","Protein","g",d.macros?.p)}${inp("macros.c","Carbs","g",d.macros?.c)}${inp("macros.f","Fat","g",d.macros?.f)}${inp("macros.kcal","Calories (optional)","kcal",d.macros?.kcal)}</div></details>
+  <div class="card msum"><div class="mbig"><b id="d-big"></b><span id="d-left"></span></div><div id="d-kbar"></div><p class="cap" id="d-of"></p><div class="m3" id="d-meters"></div></div>
+  <div class="card mlist4">${foodList(d)}</div>
+  ${Object.values(mq).some(num)?`<p class="cap mnote">Includes ${f(wd||0,0)} kcal entered for the whole day. You can change it under More.</p>`:""}
+  <details class="card" id="usual" ${S.usOpen??innerWidth>=700?"open":""}><summary><div class="hd"><div><h3>Your usual foods</h3></div></div></summary>
+    ${U.length?`<div class="acat"><label for="us-meal">One tap adds to</label><select id="us-meal">${MEALS.map(m=>`<option ${m===um?"selected":""}>${m}</option>`).join("")}</select></div><div class="uchips">${U.map(o=>{const e=againEntry(o.x,um);return`<button class="uchip" data-fusual="${esc(o.key)}" aria-label="Add ${esc(e.n)}, ${esc(porText(e))}, ${f(e.kcal,0)} kcal"><b>${esc(e.n)}</b><span>${esc(porText(e))} · ${f(e.kcal,0)} kcal</span></button>`}).join("")}</div>`:`<p class="cap">Foods you log on two or more days show here, ready to add with one tap.</p>`}
+    <div id="fmsg" class="fmsg" role="status">${fmsgHtml()}</div></details>
+  <details class="morebox" id="morecard" ${S.moreOpen?"open":""}><summary class="card"><b>More</b><span>My meals, shopping list, plan, targets</span></summary><div class="moreb">
   <div class="card" id="meals"></div>
   <details class="card" id="shopcard"${S.shopOpen??Object.keys(shop().pick).length?" open":""}><summary>${hd("cart","Shopping list","Ingredients added up from your saved meals")}</summary><div id="shop" style="margin-top:10px"></div></details>
   ${planCard()}
-  ${targets(goalIn("kcal","Calories","kcal",'step="1"')+goalIn("protein","Protein","g")+goalIn("carbs","Carbs","g")+goalIn("fat","Fat","g"),`Used every day when the calorie plan is Off. The calorie number is also the plan's starting point while it learns. Your macro targets add up to <span id="g-sum">${f((G.protein||0)*4+(G.carbs||0)*4+(G.fat||0)*9,0)}</span> kcal.`)}`;
-  renderPick();renderNew();renderMeals();renderShop();updateFe()}
+  ${targets(goalIn("kcal","Calories","kcal",'step="1"')+goalIn("protein","Protein","g")+goalIn("carbs","Carbs","g")+goalIn("fat","Fat","g"),`Used every day when the calorie plan is Off. The calorie number is also the plan's starting point while it learns. Your macro targets add up to <span id="g-sum">${f((G.protein||0)*4+(G.carbs||0)*4+(G.fat||0)*9,0)}</span> kcal.`)}
+  <details class="card" id="quickcard"${S.quickOpen?" open":""}><summary>${hd("bolt","Whole-day totals","For a day you counted somewhere else")}</summary>
+    <p class="cap" style="margin:10px 0">These are added to the foods in your meals. Calories work out from the grams unless you type your own.</p><div class="fields">${inp("macros.p","Protein","g",d.macros?.p)}${inp("macros.c","Carbs","g",d.macros?.c)}${inp("macros.f","Fat","g",d.macros?.f)}${inp("macros.kcal","Calories (optional)","kcal",d.macros?.kcal)}</div></details>
+  </div></details>`;
+  renderMeals();renderShop();updateFe()}
 
 /* 3 · Workout log */
 /* the split is read from recent session names (push, pull, legs until there are some); nothing extra is stored */
@@ -1882,13 +1935,11 @@ function updateDerived(){
       +tile("Steps",num(d.steps)?f(d.steps,0):"–","",pctOf(d.steps||0,G.stepGoal),(d.steps||0)>=G.stepGoal?"var(--good)":"",pl(d.steps,G.stepGoal,f(G.stepGoal,0)),streak>1?`${streak}-day goal streak`:vs(d.steps,y.steps,0),streak>1?"good":"")
       +tile("Calories",num(k)?f(k,0):"–","kcal",pctOf(k||0,T.kcal),num(k)&&k>T.kcal?"var(--warn)":"",pl(k,T.kcal,f(T.kcal,0)),num(k)&&num(T.kcal)?(k<=T.kcal?`${f(T.kcal-k,0)} left`:`${f(k-T.kcal,0)} over`):T.auto?(T.train?"training day":"rest day"):"",num(k)&&num(T.kcal)&&k>T.kcal?"bad":"")
       +tile("Water",num(d.water)?f(d.water,2):"–","L",pctOf(d.water||0,G.waterGoal),(d.water||0)>=G.waterGoal?"var(--good)":"",pl(d.water,G.waterGoal,f(G.waterGoal,1)+" L"),num(d.water)&&num(G.waterGoal)&&d.water>=G.waterGoal?"Goal reached":vs(d.water,y.water,2),num(d.water)&&num(G.waterGoal)&&d.water>=G.waterGoal?"good":"")}
-  const ke=document.getElementById("d-kcal");if(ke){const p=Math.min(100,pctOf(k||0,T.kcal)||0),C=2*Math.PI*46,over=num(k)&&num(T.kcal)&&k>T.kcal,from=BARS.ring??0;BARS.ring=p;
-    ke.innerHTML=`<svg viewBox="0 0 116 116" aria-hidden="true"><circle class="c0" cx="58" cy="58" r="46"/>${p>0?`<circle class="c1${over?" over":""}" cx="58" cy="58" r="46" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-from/100)}"/>`:""}</svg><div>${num(k)?f(k,0):0}<small>of ${num(T.kcal)?f(T.kcal,0):"–"}</small></div>`;
-    const c1=ke.querySelector(".c1");if(c1){c1.getBoundingClientRect();c1.style.strokeDashoffset=C*(1-p/100)}
-    document.getElementById("d-left").textContent=!num(T.kcal)?"":over?`${f(k-T.kcal,0)} kcal over your target`:`${f(T.kcal-(k||0),0)} kcal left${T.auto?(T.train?", training day":", rest day"):""}`}
-  const mt=document.getElementById("d-meters");
-  if(mt){const meter=(l,v,t,c,u)=>`<div class="meter"><div class="t"><b>${l}</b><span>${num(v)?f(v,0):0} / ${num(t)?f(t,0):"–"} ${u}</span></div><div class="track"><b style="width:${Math.min(100,pctOf(v||0,t)||0)}%;background:${c}"></b></div></div>`;
-    mt.innerHTML=meter("Protein",m.p,T.p,"var(--steel)","g")+meter("Carbs",m.c,T.c,"var(--amber)","g")+meter("Fat",m.f,T.f,"var(--plum)","g");slide(mt)}
+  const kb=document.getElementById("d-big");if(kb){const has=num(T.kcal),over=has&&num(k)&&k>T.kcal,set=(id,t)=>document.getElementById(id).textContent=t;
+    kb.textContent=has?f(Math.abs(T.kcal-(k||0)),0):f(k||0,0);kb.classList.toggle("over",over);set("d-left",!has?"kcal eaten":over?"kcal over":S.date===today()?"kcal left today":"kcal left");
+    set("d-of",has?`${f(k||0,0)} of ${f(T.kcal,0)} kcal eaten${T.auto?(T.train?", training day":", rest day"):""}`:"Set a calorie target under More.");
+    document.getElementById("d-kbar").innerHTML=has?bar(pctOf(k||0,T.kcal)||0,over?"var(--warn)":""):"";
+    document.getElementById("d-meters").innerHTML=[["protein",m.p,T.p],["carbs",m.c,T.c],["fat",m.f,T.f]].map(([l,v,t])=>`<div><b>${f(v||0,0)} g</b><span>${num(t)?`of ${f(t,0)} `:""}${l}</span>${bar(num(t)?pctOf(v||0,t)||0:0)}</div>`).join("")}
   const bs=document.getElementById("bp-sum");if(bs)bs.textContent=bpText(d.bp);
   const bpb=document.getElementById("bpbox");if(bpb){const s=d.bp?.sys,di=d.bp?.dia;let lv=-1;
     if(num(s)||num(di)){const a=num(s)?(s>=160?3:s>=140?2:s>=130?1:0):0,b=num(di)?(di>=100?3:di>=90?2:di>=85?1:0):0;lv=Math.max(a,b)}
@@ -1902,9 +1953,9 @@ function updateDerived(){
   const gs=document.getElementById("g-sum");if(gs)gs.textContent=f((G.protein||0)*4+(G.carbs||0)*4+(G.fat||0)*9,0)}
 
 const R={progress:renderProgress,daily:renderDaily,macros:renderMacros,workout:renderWorkout,measure:renderMeasure,history:renderHistory};
-function renderView(){view.className="view"+(S.tab==="progress"?" wide":S.tab==="daily"?" daily"+(isWide()?" two":""):"");if(!S.loading)applyLook(S.goals.accent);R[S.tab]();updateDerived();drawCharts();if(S.tab==="daily")maybeAutoReport()}
+function renderView(){view.className="view"+(S.tab==="progress"?" wide":S.tab==="daily"?" daily"+(isWide()?" two":""):S.tab==="macros"?" macros":"");if(!S.loading)applyLook(S.goals.accent);R[S.tab]();updateDerived();drawCharts();if(S.tab==="daily")maybeAutoReport()}
 function renderAll(){renderView()}
-function setTab(t){S.tab=t;S.ibp=null;S.ibMsg="";S.wv=null;S.rup=null;S.rupMsg="";S.wPick=null;S.pl=null;S.addMeal=null;S.confirmClear=false;S.fedit=null;S.fe=null;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));renderView();window.scrollTo(0,0)}
+function setTab(t){if(S.mv)leaveAdd();S.tab=t;S.fmsg=null;S.mOpen=null;S.uMeal=null;S.ibp=null;S.ibMsg="";S.wv=null;S.rup=null;S.rupMsg="";S.wPick=null;S.pl=null;S.addMeal=null;S.confirmClear=false;S.fedit=null;S.fe=null;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));renderView();window.scrollTo(0,0)}
 
 /* ---------- light / dark switch ---------- */
 const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -1919,9 +1970,9 @@ document.getElementById("theme").addEventListener("click",()=>{const t=isDark()?
 document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)setTab(b.dataset.tab)});
 view.addEventListener("click",e=>{
   const fo=e.target.closest("[data-fo]");if(fo){const[px,j]=fo.dataset.fo.split(":");chooseOpt(px,S.dd[px].opts[+j]);return}
-  const fn=e.target.closest("[data-fnew]");if(fn){const inMb=!!fn.closest("#mb-list");S.mbAddTarget=inMb;S.fnew=true;S.fnewName=fn.closest(".drop")?document.getElementById(inMb?"mb-q":"fd-q").value.trim():"";S.dd.fd.open=S.dd.mb.open=false;renderDrop("fd");renderDrop("mb");renderNew();
+  const fn=e.target.closest("[data-fnew]");if(fn){const inMb=!!fn.closest("#mb-list");S.mbAddTarget=inMb;S.fnew=true;S.fnewName=fn.closest(".drop")?document.getElementById(inMb?"mb-q":"fd-q").value.trim():"";if(!inMb){S.asec="own";const od=view.querySelector('[data-asec="own"]');if(od)od.open=true}S.dd.fd.open=S.dd.mb.open=false;renderDrop("fd");renderDrop("mb");renderNew();
     document.getElementById("fd-new")?.scrollIntoView({block:"nearest"});document.getElementById(S.fnewName?"fn-sl":"fn-n")?.focus();return}
-  if(e.target.closest("[data-fnewclose]")){S.fnew=false;S.mbAddTarget=false;renderNew();return}
+  if(e.target.closest("[data-fnewclose]")){S.fnew=false;S.mbAddTarget=false;S.asec=null;const od=view.querySelector('[data-asec="own"]');if(od)od.open=false;renderNew();return}
   if(e.target.closest("[data-fsave]")){saveFood();return}
   const fdl=e.target.closest("[data-fdel]");if(fdl){S.goals.myFoods=(S.goals.myFoods||[]).filter(x=>x.id!==fdl.dataset.fdel);goalsDirty=true;scheduleSave();renderNew();return}
   if(e.target.closest("[data-fclear]")){S.fsel=null;renderPick();return}
@@ -1993,7 +2044,14 @@ view.addEventListener("click",e=>{
     if(p==="weight")S.av.at=null;const i=document.getElementById("f-"+p);if(i)i.value=getPath(d,p);touch(S.date);updateDerived();return}
   if(e.target.closest("[data-ckin]")){const m=document.getElementById("ck-msg"),has=hasData(S.days[S.date]);if(!has){m.textContent="Nothing to save yet. Fill in any one box.";return}touch(S.date);clearTimeout(saveTimer);flush().then(()=>{const x=document.getElementById("ck-msg");if(x)x.textContent=window.tlSyncError?"Kept on this phone. "+window.tlSyncError:navigator.onLine?"Saved ✓":"Saved on this phone ✓ It syncs when you're online."});return}
   const go=e.target.closest("[data-go]");if(go){const w=go.dataset.go,el=document.getElementById({food:"foodcard",quick:"quickcard",meals:"meals",data:"datacard"}[w]);if(w==="quick"){S.quickOpen=true;el.open=true}el.scrollIntoView({block:"start",behavior:calm()?"auto":"smooth"});if(w==="food")document.getElementById("fd-q").focus({preventScroll:true});return}
-  const adt=e.target.closest("[data-addto]");if(adt){S.addMeal=adt.dataset.addto;if(S.fsel){S.fsel.meal=S.addMeal;renderPick()}document.getElementById("foodcard").scrollIntoView({block:"start",behavior:calm()?"auto":"smooth"});document.getElementById("fd-q").focus({preventScroll:true});return}
+  const adt=e.target.closest("[data-addto]");if(adt){openAdd(adt.dataset.addto);return}
+  if(e.target.closest("[data-addclose]")){closeAdd();return}
+  const mop=e.target.closest("[data-mopen]");if(mop){const m=mop.dataset.mopen;S.mOpen=S.mOpen===m?null:m;S.fedit=null;S.fe=null;renderView();view.querySelector(`[data-mopen="${m}"]`)?.focus({preventScroll:true});return}
+  const fus=e.target.closest("[data-fusual],[data-fagain]");if(fus){const u=fus.dataset.fusual,o=histBy(u||fus.dataset.fagain);if(o)logEntry(againEntry(o.x,u?S.uMeal||defMeal():S.addMeal||defMeal()));return}
+  const fpk=e.target.closest("[data-fpick]");if(fpk){const o=histBy(fpk.dataset.fpick),F=o&&foodById(o.x.id);if(F)pickFood(F,o.x.unit==="g"?o.x.g:o.x.amt,o.x.unit||"s");else if(o)logEntry(againEntry(o.x,S.addMeal||defMeal()));return}
+  const mba=e.target.closest("[data-mbadd]");if(mba){const F=foodById("meal:"+mba.dataset.mbadd);if(F)logEntry(foodEntry(F,1,"s",S.addMeal||defMeal()));return}
+  if(e.target.closest("[data-fundo]")){undoFood();return}
+  if(e.target.closest("[data-qkadd]")){quickAdd();return}
   const spl=e.target.closest("[data-split]");if(spl){S.wPick=spl.dataset.split;renderView();return}
   const wst=e.target.closest("[data-wstart]");if(wst){wst.dataset.wstart==="open"?openWorkout():startSplit(wst.dataset.wstart);return}
   if(e.target.closest("[data-wback]")){S.wv="over";renderView();window.scrollTo(0,0);return}
@@ -2027,6 +2085,7 @@ view.addEventListener("input",e=>{
   if(t.dataset.bl&&S.bl){const[k,fl]=t.dataset.bl.split(".");const v=parseFloat(t.value);const x=S.bl.vals[k]=S.bl.vals[k]||{};if(num(v))x[fl]=v;else delete x[fl];t.closest(".bm")?.classList.toggle("out",isOut(x));return}
   if(t.id==="fd-q"||t.id==="mb-q"){const px=t.id.slice(0,2);if(px==="fd")S.fq=t.value;S.dd[px].open=true;S.dd[px].act=t.value.trim()?0:-1;renderDrop(px);return}
   const nv=()=>{const v=parseFloat(t.value);return num(v)?v:null};
+  if(t.dataset.qk){S.qk=S.qk||{};S.qk[t.dataset.qk]=nv();return}
   if(t.id==="fd-amt"){S.fsel.amt=nv();S.fsel.typed=true;updatePick();return}
   if(t.id==="fe-amt"){S.fe.amt=nv();S.fe.typed=true;updateFe();return}
   if(t.id==="mb-n"){S.mb.n=t.value;return}
@@ -2059,6 +2118,7 @@ view.addEventListener("change",e=>{const t=e.target;
   if(t.id==="bl-file"){if(t.files&&t.files[0])readLab(t.files[0]);t.value="";return}
   if(t.dataset.dz||t.dataset.bl||t.id==="bl-date"){if(t.dataset.dz&&S.dz)S.dz[t.dataset.dz]=t.value;if(t.id==="bl-date"&&S.bl)S.bl.date=t.value;return}
   if(t.id==="cmp"){S.cmp=t.value;document.getElementById("cmpbox").innerHTML=cmpTable();document.getElementById("cmp").focus();return}
+  if(t.id==="us-meal"){S.uMeal=t.value;S.fmsg=null;renderView();document.getElementById("us-meal")?.focus();return}
   if(t.id==="fd-cat"){S.fcat=t.value;S.dd.fd.open=true;S.dd.fd.act=-1;renderDrop("fd");document.getElementById("fd-q").focus();return}
   if(t.id==="fd-unit"&&S.fsel){const sel=S.fsel;sel.amt=convAmt(sel.unit,t.value,sel.amt,sel.food.sg,sel.typed);sel.typed=false;sel.unit=t.value;renderPick();return}
   if(t.id==="fd-meal"&&S.fsel){S.fsel.meal=t.value;updatePick();return}
@@ -2073,7 +2133,7 @@ const isQ=t=>t&&(t.id==="fd-q"||t.id==="mb-q");
 view.addEventListener("focusin",e=>{if(isQ(e.target)){const px=e.target.id.slice(0,2);S.dd[px].open=true;renderDrop(px)}});
 view.addEventListener("focusout",e=>{if(isQ(e.target)){const px=e.target.id.slice(0,2);setTimeout(()=>{if(document.activeElement?.id!==px+"-q"){S.dd[px].open=false;renderDrop(px)}},150)}});
 view.addEventListener("pointerdown",e=>{if(e.target.closest(".drop"))e.preventDefault()});
-view.addEventListener("toggle",e=>{const t=e.target;if(t.id==="bpd")S.bpOpen=t.open;else if(t.id==="plancard")S.planOpen=t.open;else if(t.id==="figcard")S.figOpen=t.open;else if(t.id==="ibtype")S.ibOpen=t.open;else if(t.id==="wkmore"){S.wkMore=t.open;t.firstElementChild.textContent=t.open?"Less":"More about this week"}else if(t.id==="quickcard")S.quickOpen=t.open;else if(t.id==="shopcard")S.shopOpen=t.open;else if(t.id==="wkform")S.wkOpen={m:mondayOf(S.date),v:t.open};else if(t.id==="dosecard")S.doseOpen=t.open;else if(t.id==="bloodcard")S.bloodOpen=t.open;else if(t.id==="bl-more"&&S.bl)S.bl.more=t.open},true);
+view.addEventListener("toggle",e=>{const t=e.target;if(t.id==="bpd")S.bpOpen=t.open;else if(t.id==="usual")S.usOpen=t.open;else if(t.id==="morecard")S.moreOpen=t.open;else if(t.dataset.asec){const k=t.dataset.asec;if(t.open){S.asec=k;view.querySelectorAll("details[data-asec][open]").forEach(x=>{if(x!==t)x.open=false});if(k==="own"&&!S.fnew){S.fnew=true;S.fnewName="";renderNew()}}else{if(S.asec===k)S.asec=null;if(k==="own"){S.fnew=false;renderNew()}}}else if(t.id==="plancard")S.planOpen=t.open;else if(t.id==="figcard")S.figOpen=t.open;else if(t.id==="ibtype")S.ibOpen=t.open;else if(t.id==="wkmore"){S.wkMore=t.open;t.firstElementChild.textContent=t.open?"Less":"More about this week"}else if(t.id==="quickcard")S.quickOpen=t.open;else if(t.id==="shopcard")S.shopOpen=t.open;else if(t.id==="wkform")S.wkOpen={m:mondayOf(S.date),v:t.open};else if(t.id==="dosecard")S.doseOpen=t.open;else if(t.id==="bloodcard")S.bloodOpen=t.open;else if(t.id==="bl-more"&&S.bl)S.bl.more=t.open},true);
 view.addEventListener("keydown",e=>{const t=e.target;
   if(isQ(t)){const px=t.id.slice(0,2),st=S.dd[px],n=st.opts.length;
     if(e.key==="ArrowDown"){e.preventDefault();if(!st.open){st.open=true}else if(n)st.act=(st.act+1)%n;renderDrop(px)}
