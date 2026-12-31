@@ -488,6 +488,8 @@ details#wkform{margin-top:0;border-top:0}details#wkform>summary{font-size:inheri
 .addtop{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.addtop h2{font-size:22px;outline:0}.macros .combo .inp svg{width:20px;height:20px;margin-left:14px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;flex:none}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.ash{font-size:14px;color:var(--muted);margin-top:14px;font-weight:700}
 .asecs{padding-block:4px}.asec+.asec{border-top:1px solid var(--line)}.asec>summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:56px;cursor:pointer}.asec>summary::-webkit-details-marker{display:none}.asec>summary span{margin-left:auto;color:var(--muted);font-size:14px}.asb{padding:4px 0 14px}.asb #recup{margin-top:0!important}
 @media (min-width:700px){.mlist4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;background:none;box-shadow:none;padding:0;align-items:start}.mlist4 .mr{background:var(--surface);border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:6px 16px}.msum .m3{gap:20px}}
+/* workouts: exercise list and cardio fold away */
+.wfold{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.wfold .wlist{margin:0 0 6px}.wfold>.cap{margin-bottom:12px}#cardiocard .hd{margin:0}
 </style></head><body>
 
 <header>
@@ -1274,12 +1276,13 @@ function isActive(){if(S.date!==today())return false;const w=day().workout,fl=wF
 function openWorkout(){if(S.date===today())wFlag(S.date);S.wv="active";renderView();window.scrollTo(0,0)}
 function exLine(e){const L=setsOf(e),w=Math.max(0,...L.map(x=>x.w||0)),rs=[...new Set(L.map(x=>x.r).filter(num))];return`${L.length} × ${rs.length?(rs.length>1?Math.min(...rs)+"–"+Math.max(...rs):rs[0]):"–"}${w?`, ${f(w,2)} kg`:""}`}
 function exList(L){return`<ul class="wlist">${L.filter(e=>e.n).map(e=>`<li><span>${esc(e.n)}</span><span>${exLine(e)}</span></li>`).join("")}</ul>`}
+function exFold(L,cap,note=""){const n=L.filter(e=>e.n).length;return`<details class="asec wfold" id="exfold" ${S.exOpen?"open":""}><summary><b>${n} exercise${n===1?"":"s"}</b><span>${cap}</span></summary>${exList(L)}${note?`<p class="cap">${note}</p>`:""}</details>`}
 function lastNamed(n){const k=n.trim().toLowerCase(),ds=Object.keys(S.days).filter(x=>x<S.date&&(S.days[x].workout?.name||"").trim().toLowerCase()===k&&(S.days[x].workout.ex||[]).some(e=>e.n)).sort().pop();return ds?{date:ds,w:S.days[ds].workout}:null}
 function workoutHero(d){const ex=d.workout?.ex||[],has=ex.some(e=>e.n),nm=(d.workout?.name||"").trim(),I=splitInfo(S.date),n=sessions(mondayOf(S.date)),g=weekGoal(),T=S.date===today(),live=isActive();
   const sel=I.L.find(x=>x.n.toLowerCase()===(S.wPick||nm||"").toLowerCase())||I.next,src=has?null:lastNamed(sel.n),ls=has?null:lastSession(S.date);
   return`<div class="card" id="w-over">${hd("bell",has?esc(nm||"Workout"):T?`Next up: ${esc(I.next.n)}`:"No workout logged",has?`${live?"In progress. ":""}<span id="w-prog">${wProg(d)}</span>`:"Pick a session, then start")}
   <div class="split" role="group" aria-label="Workout split">${I.L.map(x=>{const on=(has?nm:sel.n).toLowerCase()===x.n.toLowerCase(),sub=has&&on?(T?"Today":"This day"):x.last?fd(x.last):"Not yet";return has?`<span class="sp${on?" on":""}">${esc(x.n)}<small>${sub}</small></span>`:`<button data-split="${esc(x.n)}" class="${on?"on":""}" aria-pressed="${on}">${esc(x.n)}<small>${x===I.next?"Next":sub}</small></button>`}).join("")}</div>
-  ${has?exList(ex):src?`<p class="cap">From ${fd(src.date,{weekday:"short",day:"numeric",month:"short"})}. You can change anything once you start.</p>${exList(src.w.ex)}`:`<p class="cap">No earlier ${esc(sel.n)} session to copy, so you'll add your exercises as you go.</p>`}
+  ${has?exFold(ex,""):src?exFold(src.w.ex,"From "+fd(src.date,{weekday:"short",day:"numeric",month:"short"}),"You can change anything once you start."):`<p class="cap">No earlier ${esc(sel.n)} session to copy, so you'll add your exercises as you go.</p>`}
   <button class="btn big" style="margin-top:12px" data-wstart="${has?"open":esc(sel.n)}">${has?(live?"Resume workout":"Open workout"):`Start ${esc(sel.n)}`}</button>
   ${ls&&ls.date!==src?.date?`<button class="btn ghost big" style="margin-top:8px" data-repeat="${ls.date}">Repeat ${esc(ls.w.name||"last session")} from ${fd(ls.date)}</button>`:""}
   <div class="meter" style="margin-top:14px"><div class="t"><b>This week</b><span id="w-week">${n} of ${f(g,0)} workouts</span></div>${bar(n/g*100,n>=g?"var(--good)":"")}</div></div>`}
@@ -1297,12 +1300,12 @@ function renderWorkout(){
     <div style="margin-top:10px"><button class="btn ghost small" data-add="ex">+ Add exercise</button></div>
     <div id="fin-slot">${finishBtn(d)}</div>
     <div class="field" style="margin-top:14px"><label for="f-wnotes">Notes</label><textarea id="f-wnotes" class="note" data-f="workout.notes" data-t="text" placeholder="How did it feel? Anything sore?">${esc(d.workout?.notes||"")}</textarea></div></div>`,
-  cardio=()=>`<div class="card">${hd("heart","Cardio","Distance and heart rate are optional.",`<span class="derived" id="d-cardio"></span>`,"p")}
+  cardio=()=>`<details class="card" id="cardiocard" ${S.cdOpen?"open":""}><summary>${hd("heart","Cardio",ca.length?'<span id="d-cardio"></span>':"Nothing logged")}</summary><p class="cap" style="margin-bottom:10px">Distance and heart rate are optional.</p>
     <div class="rows">${ca.map((c,i)=>`<div class="row cardio">
       <div class="field wide"><label for="f-ct${i}">Type</label><div class="inp"><select id="f-ct${i}" data-f="cardio.${i}.type" data-t="text">${CARDIO.map(t=>`<option ${c.type===t?"selected":""}>${t}</option>`).join("")}</select></div></div>
       ${inp(`cardio.${i}.mins`,"Time","min",c.mins)}${inp(`cardio.${i}.km`,"Distance","km",c.km)}${inp(`cardio.${i}.hr`,"Avg HR","bpm",c.hr,'step="1" inputmode="numeric"')}
       <button class="rm" data-rm="cardio.${i}" aria-label="Remove cardio">×</button></div>`).join("")}</div>
-    <div style="margin-top:10px"><button class="btn ghost small" data-add="cardio">+ Add cardio</button></div></div>`;
+    <div style="margin-top:10px"><button class="btn ghost small" data-add="cardio">+ Add cardio</button></div></details>`;
   view.innerHTML=active?`<div class="actbar"><button class="btn ghost small" data-wback>‹ Overview</button><div><h2>${esc((d.workout.name||"").trim()||"Workout")}</h2><p class="cap">${S.date===today()?"":fd(S.date,{day:"numeric",month:"long"})+" · "}<span id="w-prog">${wProg(d)}</span></p></div></div>${strength()}${cardio()}`
     :`${dateNav()}${workoutHero(d)}${cardio()}`}
 
@@ -1903,7 +1906,7 @@ function histPills(k,g){const d=S.days[k],kc=dayKcal(d),cm=cardioMins(d),p=[],pi
     if(num(d.weight))p.push(pill(k,"daily",`${f(d.weight)} kg`));if(num(d.sleep?.hours))p.push(pill(k,"daily",`${f(d.sleep.hours)} h sleep`));if(num(d.energy))p.push(pill(k,"daily",`Energy ${d.energy} · ${ENERGY[d.energy-1]}`));if(num(d.steps))p.push(pill(k,"daily",`${f(d.steps,0)} steps`));if(num(d.water))p.push(pill(k,"daily",`${f(d.water,2)} L water`));if(num(d.bp?.sys)||num(d.bp?.dia))p.push(pill(k,"daily",`BP ${num(d.bp?.sys)?f(d.bp.sys,0):"–"}/${num(d.bp?.dia)?f(d.bp.dia,0):"–"}${d.bp?.time?" · "+esc(d.bp.time):""}`));if(num(d.bp?.pulse))p.push(pill(k,"daily",`${f(d.bp.pulse,0)} bpm`));
     if(num(kc))p.push(pill(k,"macros",`${f(kc,0)} kcal`,"m"));
     if(d.workout&&(d.workout.name||(d.workout.ex||[]).length))p.push(pill(k,"workout",esc(d.workout.name||"Workout"),"w"));
-    if(cm)p.push(pill(k,"workout",`${f(cm,0)} min ${esc((d.cardio[0]?.type||"cardio").toLowerCase())}`,"w"));
+    if(cm)p.push(pill(k,"workout",`${f(cm,0)} min ${esc((d.cardio[0]?.type||"cardio").toLowerCase())}`,"w cd"));
     if(num(d.bodyFat))p.push(pill(k,"measure",`${f(d.bodyFat)}% fat`,"b"));if(d.meas&&Object.values(d.meas).some(num))p.push(pill(k,"measure","Measured","b"));if(hasInbody(d))p.push(pill(k,"measure","InBody","b"));
     if(d.dose?.taken)p.push(pill(k,"daily","Doses ✓"));if(hasBlood(d)){const o=Object.values(d.blood).filter(isOut).length;p.push(pill(k,"measure",o?`Bloods · ${o} out of range`:"Bloods",o?"r":"b"))}
     
@@ -2005,7 +2008,7 @@ view.addEventListener("click",e=>{
   if(e.target.closest("[data-blphoto]")){document.getElementById("bl-file")?.click();return}
   const bld=e.target.closest("[data-bldel]");if(bld){const v=bld.dataset.bldel;if(v==="yes"){const o=S.bl.orig;if(o&&S.days[o]){delete S.days[o].blood;touch(o)}S.bl=null;renderView()}else{S.blDel=v==="ask";renderBlood()}return}
   const bmk=e.target.closest("[data-bmk]");if(bmk){S.bmk=bmk.dataset.bmk;renderView();return}
-  const o=e.target.closest("[data-open]");if(o){S.date=o.dataset.open;setTab(o.dataset.to||"daily");return}
+  const o=e.target.closest("[data-open]");if(o){S.date=o.dataset.open;if(o.classList.contains("cd"))S.cdOpen=true;setTab(o.dataset.to||"daily");return}
   const r=e.target.closest("[data-range]");if(r){S.range=r.dataset.range==="all"?"all":+r.dataset.range;renderView();return}
   const m=e.target.closest("[data-meas]");if(m){S.meas=m.dataset.meas;renderView();return}
   const lf=e.target.closest("[data-lift]");if(lf){S.lift=lf.dataset.lift;renderView();return}
@@ -2133,7 +2136,7 @@ const isQ=t=>t&&(t.id==="fd-q"||t.id==="mb-q");
 view.addEventListener("focusin",e=>{if(isQ(e.target)){const px=e.target.id.slice(0,2);S.dd[px].open=true;renderDrop(px)}});
 view.addEventListener("focusout",e=>{if(isQ(e.target)){const px=e.target.id.slice(0,2);setTimeout(()=>{if(document.activeElement?.id!==px+"-q"){S.dd[px].open=false;renderDrop(px)}},150)}});
 view.addEventListener("pointerdown",e=>{if(e.target.closest(".drop"))e.preventDefault()});
-view.addEventListener("toggle",e=>{const t=e.target;if(t.id==="bpd")S.bpOpen=t.open;else if(t.id==="usual")S.usOpen=t.open;else if(t.id==="morecard")S.moreOpen=t.open;else if(t.dataset.asec){const k=t.dataset.asec;if(t.open){S.asec=k;view.querySelectorAll("details[data-asec][open]").forEach(x=>{if(x!==t)x.open=false});if(k==="own"&&!S.fnew){S.fnew=true;S.fnewName="";renderNew()}}else{if(S.asec===k)S.asec=null;if(k==="own"){S.fnew=false;renderNew()}}}else if(t.id==="plancard")S.planOpen=t.open;else if(t.id==="figcard")S.figOpen=t.open;else if(t.id==="ibtype")S.ibOpen=t.open;else if(t.id==="wkmore"){S.wkMore=t.open;t.firstElementChild.textContent=t.open?"Less":"More about this week"}else if(t.id==="quickcard")S.quickOpen=t.open;else if(t.id==="shopcard")S.shopOpen=t.open;else if(t.id==="wkform")S.wkOpen={m:mondayOf(S.date),v:t.open};else if(t.id==="dosecard")S.doseOpen=t.open;else if(t.id==="bloodcard")S.bloodOpen=t.open;else if(t.id==="bl-more"&&S.bl)S.bl.more=t.open},true);
+view.addEventListener("toggle",e=>{const t=e.target;if(t.id==="bpd")S.bpOpen=t.open;else if(t.id==="exfold")S.exOpen=t.open;else if(t.id==="cardiocard")S.cdOpen=t.open;else if(t.id==="usual")S.usOpen=t.open;else if(t.id==="morecard")S.moreOpen=t.open;else if(t.dataset.asec){const k=t.dataset.asec;if(t.open){S.asec=k;view.querySelectorAll("details[data-asec][open]").forEach(x=>{if(x!==t)x.open=false});if(k==="own"&&!S.fnew){S.fnew=true;S.fnewName="";renderNew()}}else{if(S.asec===k)S.asec=null;if(k==="own"){S.fnew=false;renderNew()}}}else if(t.id==="plancard")S.planOpen=t.open;else if(t.id==="figcard")S.figOpen=t.open;else if(t.id==="ibtype")S.ibOpen=t.open;else if(t.id==="wkmore"){S.wkMore=t.open;t.firstElementChild.textContent=t.open?"Less":"More about this week"}else if(t.id==="quickcard")S.quickOpen=t.open;else if(t.id==="shopcard")S.shopOpen=t.open;else if(t.id==="wkform")S.wkOpen={m:mondayOf(S.date),v:t.open};else if(t.id==="dosecard")S.doseOpen=t.open;else if(t.id==="bloodcard")S.bloodOpen=t.open;else if(t.id==="bl-more"&&S.bl)S.bl.more=t.open},true);
 view.addEventListener("keydown",e=>{const t=e.target;
   if(isQ(t)){const px=t.id.slice(0,2),st=S.dd[px],n=st.opts.length;
     if(e.key==="ArrowDown"){e.preventDefault();if(!st.open){st.open=true}else if(n)st.act=(st.act+1)%n;renderDrop(px)}
