@@ -513,6 +513,9 @@ details#wkform{margin-top:0;border-top:0}details#wkform>summary{font-size:inheri
 .restbar{grid-template-columns:minmax(0,1fr)}
 .exmin{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:52px;padding:8px 14px;border:0;border-radius:var(--r);background:var(--sunk);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .exmin i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--good);color:var(--surface);font-style:normal;font-size:14px;font-weight:800}.exmin b{overflow-wrap:anywhere}.exmin span{color:var(--muted);font-size:13.5px;text-align:right}
+/* tidier Body, History and Progress */
+.subh{font-size:15px;margin:18px 0 8px}.stats.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.n1{grid-template-columns:1fr}
+details.card .hist{margin:0 -2px}details.card .hrow{padding:10px 2px}details.card .mon{margin:14px 2px 2px}#pg-miss{padding:4px 6px 0}
 </style></head><body>
 
 <header>
@@ -737,6 +740,8 @@ function rangeHead(c){const rl=S.range==="all"?"All time":S.range===365?"Last ye
 </div>
   <div class="filters r5" role="group" aria-label="Date range">${[[7,"7 d"],[30,"30 d"],[90,"90 d"],[365,"1 yr"],["all","All"]].map(([v,l])=>`<button data-range="${v}" aria-pressed="${S.range===v}">${l}</button>`).join("")}</div>
   ${S.loading?`<div class="banner"><p>Loading your log…</p></div>`:c.ex?`<div class="banner"><div><span class="tag">Example data</span><p>The figures below are made up so you can see how the charts work. They switch to your own numbers once you log your first entry in any tab.</p></div></div>`:""}`}
+/* a card that folds; what's open is remembered until the app closes */
+function fold(id,icon,title,cap,body,open=false){return`<details class="card" id="${id}" data-fold="${id}" ${(S.fo?.[id]??open)?"open":""}><summary>${hd(icon,title,cap)}</summary>${body}</details>`}
 function inp(path,label,unit,val,attrs=""){return`<div class="field"><label for="f-${path}">${label}</label><div class="inp"><input id="f-${path}" data-f="${path}" type="number" inputmode="decimal" step="any" min="0" value="${num(val)?val:""}" ${attrs}>${unit?`<em>${unit}</em>`:""}</div></div>`}
 function goalIn(k,l,u,attrs=""){const G=S.goals;return`<div class="field"><label for="g-${k}">${l}</label><div class="inp"><input id="g-${k}" data-g="${k}" type="number" inputmode="decimal" step="any" min="0" value="${num(G[k])?G[k]:""}" ${attrs}>${u?`<em>${u}</em>`:""}</div></div>`}
 function targets(fields,note){return`<details class="card"><summary>${hd("target","Targets",S.tab==="daily"?"":note||"")}</summary><div class="fields">${fields}</div></details>`}
@@ -747,7 +752,9 @@ function exNames(){const s=new Set();Object.values(S.days).forEach(d=>(d.workout
 function e1rm(w,r){return r===1?w:w*(1+r/30)}
 function personalBests(days){const m={};Object.keys(days).forEach(ds=>(days[ds].workout?.ex||[]).forEach(e=>{if(!e.n)return;cSets(days[ds].workout,e).forEach(s=>{if(!num(s.w)||!num(s.r)||s.w<=0||s.r<=0)return;const k=e.n.trim().toLowerCase(),est=e1rm(s.w,s.r);if(!m[k]||est>m[k].e)m[k]={n:e.n.trim(),w:s.w,r:s.r,e:est,d:ds}})}));return Object.values(m).sort((a,b)=>b.e-a.e).slice(0,8)}
 function liftBest(d,name){let b=null;(d.workout?.ex||[]).forEach(e=>{if((e.n||"").trim().toLowerCase()!==name)return;cSets(d.workout,e).forEach(s=>{if(num(s.w)&&num(s.r)&&s.w>0&&s.r>0){const v=e1rm(s.w,s.r);if(b==null||v>b)b=v}})});return b}
-function curLift(){const p=personalBests(ctx().days);if(!p.length)return null;const ks=p.map(x=>x.n.toLowerCase());if(!S.lift||!ks.includes(S.lift))S.lift=ks[0];return S.lift}
+/* lifts with something logged in the range being shown, strongest first */
+function liftsIn(){const c=ctx();return personalBests(c.days).filter(p=>S_(x=>liftBest(x,p.n.toLowerCase())).length)}
+function curLift(){const p=liftsIn();if(!p.length)return null;const ks=p.map(x=>x.n.toLowerCase());if(!S.lift||!ks.includes(S.lift))S.lift=ks[0];return S.lift}
 function lastTime(name,before){if(!name)return null;const k=name.trim().toLowerCase();const ds=Object.keys(S.days).filter(x=>x<before).sort().reverse();for(const x of ds){const e=(S.days[x].workout?.ex||[]).find(y=>(y.n||"").trim().toLowerCase()===k);if(e){const ss=cSets(S.days[x].workout,e).filter(s=>num(s.r)||num(s.w));if(ss.length)return{date:x,sets:ss}}}return null}
 function lastSession(before){const ds=Object.keys(S.days).filter(x=>x<before).sort().reverse();for(const x of ds){const w=S.days[x].workout;if(w&&!notDone(w)&&(w.ex||[]).some(e=>e.n))return{date:x,w}}return null}
 
@@ -1815,21 +1822,21 @@ function ibRead(A,B,k,o){const dW=A.weight-B.weight,a=ibFat(A),b=ibFat(B),dF=num
   if(dn(dF)&&up(dM))T.push("Fat went down and muscle went up.");else if(dn(dF)&&dn(dM))T.push(`You lost fat, but some muscle too. Heavy lifting and enough protein help to keep it.`);else if(dn(dF))T.push("Fat went down and you kept your muscle.");else if(up(dF)&&up(dM))T.push(dF>dM?"You gained both, more fat than muscle.":"You gained both, more muscle than fat.");else if(up(dF)&&dn(dM))T.push("Fat went up and muscle went down.");else if(up(dF))T.push("Fat went up and muscle stayed about the same.");else if(up(dM))T.push("Muscle went up and fat stayed about the same.");else if(dn(dM))T.push("Muscle went down and fat stayed about the same.");else T.push("Not much changed. Differences this small are normal between scans.");
   if(days<=21&&num(A.bf)&&num(B.bf)&&Math.abs(A.bf-B.bf)>=3)T.push(`Body fat seldom moves ${f(Math.abs(A.bf-B.bf))} points in ${days} day${days===1?"":"s"}, so one of these scans may be off.`);
   if(A.dev&&B.dev&&A.dev!==B.dev)T.push(`Two InBody models were used (${esc(A.dev)} and ${esc(B.dev)}), so part of this may be the machine.`);return T.join(" ")}
-function ibTrend(){const P=ibPairs();if(!P.D||P.D.length<3)return"";return`<div class="card" id="ibtrend">${hd("line","Muscle and fat",S.ibAll?"All your scans, in kg":"Last 12 months, in kg")}<div class="ibleg"><span><i></i>Muscle</span><span><i class="b"></i>Fat</span></div><div class="chart" data-chart="ib"></div><div class="filters" style="grid-template-columns:1fr 1fr;margin-top:10px" role="group" aria-label="Scan range"><button data-ibr="" aria-pressed="${!S.ibAll}">12 months</button><button data-ibr="1" aria-pressed="${!!S.ibAll}">All scans</button></div></div>`}
+function ibTrend(){const P=ibPairs();if(!P.D||P.D.length<3)return"";const X=S.days[P.k].inbody;return fold("ibtrend","line","Muscle and fat",`${num(X.smm)?f(X.smm,1)+" kg muscle":""}${num(X.smm)&&num(ibFat(X))?", ":""}${num(ibFat(X))?f(ibFat(X),1)+" kg fat":""}`,`<div class="ibleg"><span><i></i>Muscle</span><span><i class="b"></i>Fat</span></div><div class="chart" data-chart="ib"></div><div class="filters" style="grid-template-columns:1fr 1fr;margin-top:10px" role="group" aria-label="Scan range"><button data-ibr="" aria-pressed="${!S.ibAll}">12 months</button><button data-ibr="1" aria-pressed="${!!S.ibAll}">All scans</button></div>`)}
 function ibGoal(){const D=ibScans(),A=D.length?S.days[D[D.length-1]].inbody:{},G=S.goals;
   const w=A.weight,fat=ibFat(A),t=G.targetBodyFat;let gt="Enter the body fat you're aiming for and this works out the weight.";
   if(num(w)&&num(fat)&&num(t)&&t>=4&&t<60){const g=(w-fat)/(1-t/100),z=w-g;gt=z>.2?`<span class="ibbig">${f(g,1)}<small>kg target weight</small></span><span class="ibbig">${f(z,1)}<small>kg of fat to lose</small></span><span class="ibnote">At 0.5 kg a week that's about ${Math.max(1,Math.round(z/.5))} weeks. This assumes you keep all your lean mass.</span>`:`<span class="ibnote">Your last scan is at or below this goal.</span>`}
   return gt}
+function ibGoalSum(){const t=S.goals.targetBodyFat;return num(t)&&t>0?`Aiming for ${f(t,1)}% body fat`:"No body fat goal yet"}
 function ibParts(){const{k,o}=ibPairs();if(!k)return"";const A=S.days[k].inbody,B=o?S.days[o].inbody:{},G=S.goals,mx=(...a)=>Math.max(...a.filter(num),1),bar1=(l,v,b,m)=>num(v)?`<div class="ibb"><span>${l}</span>${bar(v/m*100)}<span>${f(v,2)} kg<small>${sgn(v-b,2)}</small></span></div>`:"";
   const pair=(a,b,n)=>{if(!num(a)||!num(b))return null;const g=Math.abs(a-b);return{g,t:`${a<b?"Right":"Left"} ${n} is ${f(g,2)} kg behind`}},ar=pair(A.ra,A.la,"arm"),lg=pair(A.rl,A.ll,"leg"),big=[ar,lg].filter(x=>x&&x.g>.5);
-  const sides=ar||lg?`<div class="card" id="ibsides">${hd("body","Left and right","Lean mass, with the change since the scan you picked")}${bar1("Right arm",A.ra,B.ra,mx(A.ra,A.la)*1.15)}${bar1("Left arm",A.la,B.la,mx(A.ra,A.la)*1.15)}${bar1("Right leg",A.rl,B.rl,mx(A.rl,A.ll)*1.15)}${bar1("Left leg",A.ll,B.ll,mx(A.rl,A.ll)*1.15)}<p class="ibnote">${big.length?`${big.map(x=>x.t).join(". ")}. Dumbbells and one-sided exercises can help. Start with that side.`:"Both sides are within 0.5 kg, the gap InBody sees as worth checking. No need to train one side more."}</p>${num(A.ftr)?`<p class="cap" style="margin-top:8px">Trunk: ${f(A.tr,1)} kg lean, ${f(A.ftr,1)} kg fat${num(B.ftr)&&sgn(A.ftr-B.ftr,1)!=="no change"?` (${sgn(A.ftr-B.ftr,1)} kg fat)`:""}.</p>`:""}</div>`:"";
+  const sides=ar||lg?fold("ibsides","body","Left and right",big.length?big.map(x=>x.t).join(". "):"Both sides are close",`<p class="cap" style="margin-bottom:6px">Lean mass, with the change since the scan you picked.</p>${bar1("Right arm",A.ra,B.ra,mx(A.ra,A.la)*1.15)}${bar1("Left arm",A.la,B.la,mx(A.ra,A.la)*1.15)}${bar1("Right leg",A.rl,B.rl,mx(A.rl,A.ll)*1.15)}${bar1("Left leg",A.ll,B.ll,mx(A.rl,A.ll)*1.15)}<p class="ibnote">${big.length?`${big.map(x=>x.t).join(". ")}. Dumbbells and one-sided exercises can help. Start with that side.`:"Both sides are within 0.5 kg, the gap InBody sees as worth checking. No need to train one side more."}</p>${num(A.ftr)?`<p class="cap" style="margin-top:8px">Trunk: ${f(A.tr,1)} kg lean, ${f(A.ftr,1)} kg fat${num(B.ftr)&&sgn(A.ftr-B.ftr,1)!=="no change"?` (${sgn(A.ftr-B.ftr,1)} kg fat)`:""}.</p>`:""}`):"";
   const w=A.weight,fat=ibFat(A);
-  const goal=num(w)&&num(fat)?`<div class="card" id="ibgoal">${hd("target","Your goal","Worked out from your last scan")}<div class="fields">${goalIn("targetBodyFat","Body fat goal","%")}</div><div class="ibgt" id="ibgt">${ibGoal()}</div></div>`:"";
+  const goal=num(w)&&num(fat)?fold("ibgoal","target","Your goal",`<span id="ibgs">${ibGoalSum()}</span>`,`<div class="fields">${goalIn("targetBodyFat","Body fat goal","%")}</div><div class="ibgt" id="ibgt">${ibGoal()}</div>`):"";
   const hr=(l,n,key,dc,u)=>num(A[key])?`<li><span>${l}${n?`<small>${n}</small>`:""}</span><span>${f(A[key],dc)}${u}<small>${num(B[key])?"was "+f(B[key],dc)+u:""}</small></span></li>`:"";
   const ROW=IB.map(c=>[c[0],c[1],c[2],c[0]==="bmr"||c[0]==="vf"||c[0]==="score"?0:1]).concat(IX.map(c=>c.slice(0,4))).filter(c=>num(A[c[0]])||num(B[c[0]]));
-  return`${sides||goal?`<div class="ibtwo">${sides}${goal}</div>`:""}
-  <div class="card" id="ibhealth">${hd("heart","Health numbers","For tracking, not a diagnosis")}<ul class="ibl">${hr("Visceral fat level","InBody recommends under 10","vf",0,"")}${hr("Water ratio (ECW)","InBody range 0.360 to 0.390","ecwr",3,"")}${hr("Resting burn",num(G.kcal)?`Your calorie target is ${f(planFor(today()).kcal||G.kcal,0)}`:"","bmr",0," kcal")}${hr("Waist to hip ratio","Estimated by the scan. A tape measure is more reliable","whr",2,"")}${hr("Phase angle","Can jump between scans, so follow the trend","pha",1,"°")}</ul>
-    <details class="more" id="iball" ${S.ibT?"open":""}><summary>All ${ROW.length} numbers</summary><div class="tablewrap"><table class="ibt"><thead><tr><th>Measure</th><th>${fd(k,{day:"numeric",month:"short"})}</th>${o?`<th>${fd(o,{day:"numeric",month:"short"})}</th><th>Change</th>`:""}</tr></thead><tbody>${ROW.map(([x,l,u,dc])=>`<tr><td>${l}${u?` <small>${u}</small>`:""}</td><td>${f(A[x],dc)}</td>${o?`<td>${f(B[x],dc)}</td><td>${num(A[x])&&num(B[x])?sgn(A[x]-B[x],dc).replace("no change","0"):""}</td>`:""}</tr>`).join("")}</tbody></table></div></details></div>`}
+  return sides+goal+fold("ibhealth","heart","Health numbers",[num(A.vf)?`Visceral fat ${f(A.vf,0)}`:"",num(A.bmr)?`resting burn ${f(A.bmr,0)} kcal`:""].filter(Boolean).join(", ")||"From your last scan",`<p class="cap">For tracking, not a diagnosis.</p><ul class="ibl">${hr("Visceral fat level","InBody recommends under 10","vf",0,"")}${hr("Water ratio (ECW)","InBody range 0.360 to 0.390","ecwr",3,"")}${hr("Resting burn",num(G.kcal)?`Your calorie target is ${f(planFor(today()).kcal||G.kcal,0)}`:"","bmr",0," kcal")}${hr("Waist to hip ratio","Estimated by the scan. A tape measure is more reliable","whr",2,"")}${hr("Phase angle","Can jump between scans, so follow the trend","pha",1,"°")}</ul>
+    <details class="more" id="iball" ${S.ibT?"open":""}><summary>All ${ROW.length} numbers</summary><div class="tablewrap"><table class="ibt"><thead><tr><th>Measure</th><th>${fd(k,{day:"numeric",month:"short"})}</th>${o?`<th>${fd(o,{day:"numeric",month:"short"})}</th><th>Change</th>`:""}</tr></thead><tbody>${ROW.map(([x,l,u,dc])=>`<tr><td>${l}${u?` <small>${u}</small>`:""}</td><td>${f(A[x],dc)}</td>${o?`<td>${f(B[x],dc)}</td><td>${num(A[x])&&num(B[x])?sgn(A[x]-B[x],dc).replace("no change","0"):""}</td>`:""}</tr>`).join("")}</tbody></table></div></details>`)}
 function ibCard(){const{k,O,o}=ibPairs(),A=k&&S.days[k].inbody,B=o&&S.days[o].inbody,p=S.ibp,d=day(),y={day:"numeric",month:"short",year:"numeric"};
   const dc=(x,q,z,u,dcm)=>A&&num(x)?`<div class="gl"><span class="k">${z}</span><span class="v">${f(x,dcm)}<small>${u}</small></span><span class="s">${num(q)?sgn(x-q,dcm," "+u):" "}</span></div>`:"";
   const tl=A?dc(A.weight,B?.weight,"Weight","kg",1)+dc(ibFat(A),B&&ibFat(B),"Fat","kg",1)+dc(A.smm,B?.smm,"Muscle","kg",1)+dc(A.bf,B?.bf,"Body fat","%",1):"";
@@ -1843,6 +1850,7 @@ function ibCard(){const{k,O,o}=ibPairs(),A=k&&S.days[k].inbody,B=o&&S.days[o].in
     <div class="datarow" style="margin-top:10px"><button class="btn small" data-ibup>Upload CSV</button></div>
     <details class="more" id="ibtype" ${S.ibOpen?"open":""}><summary>Type in a scan</summary><p class="cap" style="margin-bottom:8px">For ${fd(S.date,y)}. Change the date at the top for another day.</p><div class="fields">${IB.map(([x,l,u])=>inp("inbody."+x,l,u,d.inbody?.[x])).join("")}</div></details>`}
   <input type="file" id="ibcsv" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain" aria-label="InBody CSV file" hidden></div>`}
+function measSum(){const L=measDates();return L.length?"Last measured "+fd(L[L.length-1],{day:"numeric",month:"short",year:"numeric"}):"Waist, chest, arms and more"}
 function renderMeasure(){
   const d=day();
   CH={bw:w=>{const to=tOf(S.date),from=to-89*DAY,P=series(S.days,from,to,x=>x.weight);return P.length?lineChart(P,{w,from,to,avg:7,h:200,unit:" kg",goal:S.goals.targetWeight,goalLabel:"Goal "+f(S.goals.targetWeight)+" kg",label:"Weight over the last 90 days"}):`<div class="empty">Log your weight on the Daily tab to see it here.</div>`},
@@ -1852,9 +1860,8 @@ function renderMeasure(){
   <div class="card">${hd("line","Weight","Last 90 days. Dots are weigh-ins; the line is the 7-day average.")}<div class="chart" data-chart="bw"></div></div>
   ${ibCard()}
   ${S.ibp?"":ibTrend()+ibParts()}
-  <div class="card">${hd("ruler","Log measurements","Same spot and time of day. Once a week is plenty.")}
-    <div class="fields">${inp("bodyFat","Body fat","%",d.bodyFat)}${MEAS.map(([k,l])=>inp("meas."+k,l,"cm",d.meas?.[k])).join("")}</div></div>
-  <div class="card">${hd("week","Compare measurements","")}<div id="cmpbox">${cmpTable()}</div></div>
+  ${fold("meascard","ruler","Measurements",measSum(),`<p class="cap" style="margin-bottom:10px">Same spot and time of day. Once a week is plenty. ${hasInbody(d)?"Body fat comes from this day's scan.":"Skip body fat if you upload a scan."}</p>
+    <div class="fields">${inp("bodyFat","Body fat","%",d.bodyFat)}${MEAS.map(([k,l])=>inp("meas."+k,l,"cm",d.meas?.[k])).join("")}</div><h4 class="subh">Compare</h4><div id="cmpbox">${cmpTable()}</div>`)}
   ${avatarCard()}
   ${healthCards()}`;renderDoses();renderBlood()}
 
@@ -1864,6 +1871,9 @@ function avgTxt(){const n=win();return n>1?`the line is the ${n}-day average`:"t
 function weekly(pts,from,to,agg){const out=[];for(let s0=from;s0<=to;s0+=7*DAY){const e=Math.min(to,s0+6*DAY),w=pts.filter(p=>p.t>=s0&&p.t<=e);if(w.length){const sm=w.reduce((a,p)=>a+p.v,0);out.push({t:e,v:agg==="sum"?sm:sm/w.length})}}return out}
 function consistency(c){const g=weekGoal(),ks=Object.keys(c.days).filter(k=>lifted(c.days[k])&&tOf(k)>=c.from&&tOf(k)<=c.to).sort();if(!ks.length)return"No workouts in this range yet.";let m=mondayOf(ks[0]),n=0,hit=0;const cur=mondayOf(today());
   while(m<cur){let x=0;for(let i=0;i<7;i++)if(lifted(c.days[addDays(m,i)]))x++;n++;if(x>=g)hit++;m=addDays(m,7)}return n?`You hit ${f(g,0)} workouts in ${hit} of ${n} full week${n===1?"":"s"}.`:"Finish a full week to see how consistent you are."}
+/* a group of chart cards: empty ones are left out and named at the end */
+function pgGroup(title,L,miss){const on=L.filter(x=>{if(!x.has)miss.push(x.n);return x.has});let col=0;on.forEach((x,i)=>{if(x.wide){col=0;return}const nx=on[i+1];if(col===0&&(!nx||nx.wide))x.wide=true;else col=1-col});
+  return on.length?`${title?`<h3 class="group">${title}</h3>`:""}<div class="grid2">${on.map(x=>chartCard(x.k,x.t,x.c,x.x||"",x.wide?"span2":"")).join("")}</div>`:""}
 function renderProgress(){
   const c=ctx(),G=S.goals;
   const wS=S_(x=>x.weight),bS=S_(x=>x.bodyFat),wa=S_(x=>x.meas?.waist),sl=S_(x=>x.sleep?.hours),st=S_(x=>x.steps),kS=S_(x=>dayKcal(x));
@@ -1885,46 +1895,28 @@ function renderProgress(){
     pr:L(x=>dayMac(x)?.p,()=>({avg:win(),dec:0,unit:" g",goal:S.goals.protein,goalLabel:f(S.goals.protein,0)+" g target",color:"var(--accent)",label:"Protein chart"})),
     v:w=>{const c=ctx();return lineChart(weekly(S_(x=>volOf(x)),c.from,c.to,"sum"),{w,from:c.from,to:c.to,dec:0,unit:" kg",color:"var(--accent)",label:"Training volume chart"})},
     c:w=>{const c=ctx();return lineChart(weekly(S_(x=>cardioMins(x)),c.from,c.to,"sum"),{w,from:c.from,to:c.to,dec:0,unit:" min",color:"var(--accent)",label:"Cardio chart"})}};
-  view.innerHTML=`${rangeHead(c)}
-  <div class="grid2">
-    ${chartCard("w","Bodyweight",`Dots are weigh-ins; ${S.range===7?"the line joins them":"the line is the 7-day average"}.`,"","span2")}
-  </div>
-  <div class="stats n3">${statTile("Weight",lastV(wS),"kg",1,dlt(wS),G.targetWeight)}${statTile("Body fat",lastV(bS),"%",1,dlt(bS),G.targetBodyFat)}${statTile("Waist",lastV(wa),"cm",1,dlt(wa),null,true)}
-  ${statTile("Avg calories",avg(kS.map(p=>p.v)),"",0,null,null,null,"kcal per logged day")}${statTile("Workouts",vS.length,"",0,null,null,null,`strength · ${cS.length} cardio`)}${statTile("Avg sleep",avg(sl.map(p=>p.v)),"h",1,null,null,null,"per night")}
-</div>
-  <div class="grid2">
-    ${energyCard()}
-    <div class="card">${hd("medal","Personal bests","Best set per lift, all time. 1RM is an estimate (Epley): kg × (1 + reps ÷ 30).")}
+  const miss=[],any=g=>S_(g).length>0,LF=liftsIn(),ME=MEAS.filter(([k])=>any(x=>x.meas?.[k])),mk=ME.some(([k])=>k===S.meas)?S.meas:ME[0]?.[0];if(mk)S.meas=mk;
+  const tiles=[num(lastV(wS))&&statTile("Weight",lastV(wS),"kg",1,dlt(wS),G.targetWeight),num(lastV(bS))&&statTile("Body fat",lastV(bS),"%",1,dlt(bS),G.targetBodyFat),num(lastV(wa))&&statTile("Waist",lastV(wa),"cm",1,dlt(wa),null,true),
+    kS.length&&statTile("Avg calories",avg(kS.map(p=>p.v)),"",0,null,null,null,"kcal per logged day"),statTile("Workouts",S_(x=>lifted(x)?1:0).length,"",0,null,null,null,`strength · ${cS.length} cardio`),sl.length&&statTile("Avg sleep",avg(sl.map(p=>p.v)),"h",1,null,null,null,"per night")].filter(Boolean);
+  const chips=(L,at)=>`<div class="chips" style="margin-bottom:8px">${L.map(([v,l])=>`<button class="chip" ${at}="${esc(v)}" aria-pressed="${(at==="data-lift"?curLift():S.meas)===v}">${esc(l)}</button>`).join("")}</div>`,en=energyRows().some(x=>x.days);
+  const A=pgGroup("",[{k:"w",n:"weight",has:wS.length,wide:true,t:"Bodyweight",c:`Dots are weigh-ins; ${S.range===7?"the line joins them":"the line is the 7-day average"}.`}],miss),
+  T=pgGroup("Training",[{k:"fr",n:"workouts",has:any(x=>lifted(x)?1:0),wide:true,t:"Workout frequency",c:`Strength workouts in each 7 days. ${consistency(c)}`},
+    {k:"lf",n:"strength",has:LF.length,wide:true,t:"Strength progress",c:"Estimated 1-rep max per session for the lift you pick.",x:chips(LF.slice(0,6).map(p=>[p.n.toLowerCase(),p.n]),"data-lift")},
+    {k:"v",n:"training volume",has:vS.length,t:"Training volume",c:"Sets × reps × kg, totalled per week."},{k:"c",n:"cardio",has:cS.length,t:"Cardio",c:"Minutes per week, all types."}],miss),
+  B=pgGroup("Body",[{k:"bf",n:"body fat",has:bS.length,t:"Body fat",c:"Percent, each check-in."},{k:"m",n:"measurements",has:ME.length,t:"Measurements",c:"Centimetres. Pick one to chart.",x:chips(ME,"data-meas")}],miss),
+  H=pgGroup("Habits",[{k:"sl",n:"sleep",has:sl.length,t:"Sleep",c:`Hours per night. Dots are single nights; ${avgTxt()}.`},{k:"en",n:"energy",has:any(x=>x.energy),t:"Energy",c:`1 low, 2 moderate, 3 good. Dots are single days; ${avgTxt()}.`},
+    {k:"st",n:"steps",has:st.length,t:"Steps",c:`Dots are single days; ${avgTxt()}.`},{k:"wa",n:"water",has:any(x=>x.water),t:"Water",c:`Litres per day. Dots are logged days; ${avgTxt()}.`},
+    {k:"pu",n:"resting pulse",has:any(x=>x.bp?.pulse),t:"Resting pulse",c:"Beats per minute, each reading."},
+    {k:"bp",n:"blood pressure",has:any(x=>x.bp?.sys),wide:true,t:"Blood pressure",c:"mmHg, each reading.",x:`<div class="legend" style="margin:0 0 6px"><span><i style="background:var(--accent)"></i>Systolic (top)</span><span><i style="background:var(--steel)"></i>Diastolic (bottom)</span></div>`}],miss),
+  N=pgGroup("Nutrition",[{k:"kc",n:"calories",has:kS.length,t:"Calories",c:`Dots are logged days; ${avgTxt()}.`},{k:"pr",n:"protein",has:any(x=>dayMac(x)?.p),t:"Protein",c:`Grams per day. Dots are logged days; ${avgTxt()}.`}],miss);
+  const pb=`<div class="card${en?"":" span2"}">${hd("medal","Personal bests","Best set per lift, all time. 1RM is an estimate (Epley): kg × (1 + reps ÷ 30).")}
       ${pbs.length?`<div class="scroll"><table class="pbs"><thead><tr><th>Lift</th><th class="num">Best set</th><th class="num">Est. 1RM</th><th class="num">Date</th></tr></thead><tbody>
-      ${pbs.map(p=>`<tr><td>${esc(p.n)}</td><td class="num">${f(p.w)} kg × ${p.r}</td><td class="num"><b>${f(p.e,1)} kg</b></td><td class="num">${fd(p.d)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Log a lift with weight and reps to see your bests here.</div>`}</div>
-  </div>
-  <h3 class="group">Training</h3>
-  <div class="grid2">
-    ${chartCard("fr","Workout frequency",`Strength workouts in each 7 days. ${consistency(c)}`,"","span2")}
-    ${chartCard("lf","Strength progress","Estimated 1-rep max per session for the lift you pick.",pbs.length?`<div class="chips" style="margin-bottom:8px">${pbs.slice(0,6).map(p=>`<button class="chip" data-lift="${esc(p.n.toLowerCase())}" aria-pressed="${curLift()===p.n.toLowerCase()}">${esc(p.n)}</button>`).join("")}</div>`:"","span2")}
-    ${chartCard("v","Training volume","Sets × reps × kg, totalled per week.")}
-    ${chartCard("c","Cardio","Minutes per week, all types.")}
-  </div>
-  <h3 class="group">Body</h3>
-  <div class="grid2">
-    ${chartCard("bf","Body fat","Percent, each check-in.")}
-    ${chartCard("m","Measurements","Centimetres. Pick one to chart.",`<div class="chips" style="margin-bottom:8px">${MEAS.map(([k,l])=>`<button class="chip" data-meas="${k}" aria-pressed="${S.meas===k}">${l}</button>`).join("")}</div>`)}
-  </div>
-  <h3 class="group">Habits</h3>
-  <div class="grid2">
-    ${chartCard("sl","Sleep",`Hours per night. Dots are single nights; ${avgTxt()}.`)}
-    ${chartCard("en","Energy",`1 low, 2 moderate, 3 good. Dots are single days; ${avgTxt()}.`)}
-    ${chartCard("st","Steps",`Dots are single days; ${avgTxt()}.`)}
-    ${chartCard("wa","Water",`Litres per day. Dots are logged days; ${avgTxt()}.`)}
-    ${chartCard("pu","Resting pulse","Beats per minute, each reading.")}
-    ${chartCard("bp","Blood pressure","mmHg, each reading.",`<div class="legend" style="margin:0 0 6px"><span><i style="background:var(--accent)"></i>Systolic (top)</span><span><i style="background:var(--steel)"></i>Diastolic (bottom)</span></div>`,"span2")}
-  </div>
-  ${bloodGroup()}
-  <h3 class="group">Nutrition</h3>
-  <div class="grid2">
-    ${chartCard("kc","Calories",`Dots are logged days; ${avgTxt()}.`)}
-    ${chartCard("pr","Protein",`Grams per day. Dots are logged days; ${avgTxt()}.`)}
-  </div>`}
+      ${pbs.map(p=>`<tr><td>${esc(p.n)}</td><td class="num">${f(p.w)} kg × ${p.r}</td><td class="num"><b>${f(p.e,1)} kg</b></td><td class="num">${fd(p.d)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Log a lift with weight and reps to see your bests here.</div>`}</div>`;
+  view.innerHTML=`${rangeHead(c)}${A}
+  <div class="stats n${tiles.length===4?2:Math.min(3,tiles.length)}">${tiles.join("")}</div>
+  <div class="grid2">${en?energyCard():""}${pb}</div>
+  ${T}${B}${H}${bloodGroup()}${N}
+  ${miss.length?`<p class="cap" id="pg-miss">Nothing logged in this range for ${miss.length>1?miss.slice(0,-1).join(", ")+" or "+miss[miss.length-1]:miss[0]}. ${S.range==="all"?"Charts show up once you log something.":"Try a longer range, or log some to see the charts."}</p>`:""}`}
 
 /* ---------- calorie plan: learns your burn, splits training vs rest days ---------- */
 function linSlope(pts){const n=pts.length;if(n<2)return null;const mx=pts.reduce((a,p)=>a+p.x,0)/n,my=pts.reduce((a,p)=>a+p.y,0)/n;let nu=0,de=0;pts.forEach(p=>{nu+=(p.x-mx)*(p.y-my);de+=(p.x-mx)**2});return de?nu/de:null}
@@ -2120,12 +2112,18 @@ function histPills(k,g){const d=S.days[k],kc=dayKcal(d),cm=cardioMins(d),p=[],pi
     
     if(g==="food"){const m=dayMac(d);if(m)p.push(pill(k,"macros",`P ${f(m.p,0)} · C ${f(m.c,0)} · F ${f(m.f,0)}`,"m"))}if(g==="workout"){const v=volOf(d);if(v)p.push(pill(k,"workout",`${f(v,0)} kg lifted`,"w"))}
     return g==="all"?p:p.filter(x=>g==="workout"?/data-to="workout"/.test(x):g==="food"?/data-to="macros"/.test(x):/data-to="measure"/.test(x)||(num(d.weight)&&x===p[0]))}
+/* the newest week or so is open; older months fold, and anything over a year old folds by year */
+function histFolds(M,g){const row=k=>`<div class="hrow"><button class="dt" data-open="${k}" data-to="${g==="workout"?"workout":g==="food"?"macros":g==="body"?"measure":"daily"}">${fd(k)}<small>${fd(k,{weekday:"short"})}</small></button><div class="pills">${histPills(k,g).join("")}</div></div>`;
+  const cut=addDays(today(),-365).slice(0,7),G=[];let shown=0;
+  M.forEach(({m,L})=>{const id=m>=cut?m:m.slice(0,4);let x=G[G.length-1];if(!x||x.id!==id)G.push(x={id,P:[]});x.P.push({m,L})});
+  return G.map(x=>{const L=x.P.flatMap(p=>p.L),yr=x.id.length===4,w=L.filter(k=>lifted(S.days[k])).length,open=shown<7;if(open)shown+=L.length;const mn=m=>fd(m+"-01",{month:"long",year:"numeric"});
+    return fold("h-"+x.id,"",yr?(M.some(p=>p.m>=cut&&p.m.slice(0,4)===x.id)?"Earlier in "+x.id:x.id):mn(x.id),`${L.length} day${L.length===1?"":"s"}${w?`, ${w} workout${w===1?"":"s"}`:""}`,x.P.map(p=>`${yr?`<div class="mon">${mn(p.m)}</div>`:""}<div class="hist">${p.L.map(row).join("")}</div>`).join(""),open)}).join("")}
 function renderHistory(){
   CH={};const g=S.hf||"all",all=Object.keys(S.days).filter(k=>hasData(S.days[k])),ks=all.filter(k=>histGroup(S.days[k],g)).sort().reverse(),M=[];
   ks.forEach(k=>{const m=k.slice(0,7);if(!M.length||M[M.length-1].m!==m)M.push({m,L:[]});M[M.length-1].L.push(k)});
   view.innerHTML=`<div class="hello"><div><h2>History</h2><p class="cap">${ks.length?`${ks.length} day${ks.length===1?"":"s"}. Tap an entry to open or change it.`:""}</p></div><button class="btn ghost small" style="background:var(--surface)" data-go="data">Backup</button></div>
   <div class="filters" role="group" aria-label="Show">${HF.map(([v,l])=>`<button data-hf="${v}" aria-pressed="${g===v}">${l}</button>`).join("")}</div>
-  ${S.loading?`<div class="card empty">Loading your log…</div>`:ks.length?M.map(({m,L})=>`<div class="mon">${fd(m+"-01",{month:"long",year:"numeric"})}</div><div class="card hist">${L.map(k=>`<div class="hrow"><button class="dt" data-open="${k}" data-to="${g==="workout"?"workout":g==="food"?"macros":g==="body"?"measure":"daily"}">${fd(k)}<small>${fd(k,{weekday:"short"})}</small></button><div class="pills">${histPills(k,g).join("")}</div></div>`).join("")}</div>`).join("")
+  ${S.loading?`<div class="card empty">Loading your log…</div>`:ks.length?histFolds(M,g)
   :all.length?`<div class="card empty">Nothing here yet for this filter.</div>`:`<div class="card empty">No days logged yet.<br><br><button class="btn" data-open="${today()}" data-to="daily">Log today</button></div>`}
   <div id="datacard" class="view" style="width:100%">${dataCard()}</div>`}
 
@@ -2317,7 +2315,7 @@ view.addEventListener("input",e=>{
   if(t.dataset.hpart){saveHome(()=>{},t.dataset.hpart);view.querySelector(`[data-hpart="${t.dataset.hpart}"]`)?.focus();return}
   if(t.dataset.hshow){const id=t.dataset.hshow,on=t.checked;saveHome(L=>{L.find(x=>x.id===id).on=on});view.querySelector(`[data-hshow="${id}"]`)?.focus();return}
   if(t.dataset.g==="name"){S.goals.name=t.value;goalsDirty=true;scheduleSave();const h=document.getElementById("hello");if(h)h.textContent=helloText();return}
-  if(t.dataset.g==="targetBodyFat"){const e0=document.getElementById("ibgt");if(e0)setTimeout(()=>{e0.innerHTML=ibGoal()},0)}
+  if(t.dataset.g==="targetBodyFat"){const e0=document.getElementById("ibgt");if(e0)setTimeout(()=>{e0.innerHTML=ibGoal();const e1=document.getElementById("ibgs");if(e1)e1.textContent=ibGoalSum()},0)}
   if(t.dataset.g==="shirtText"){S.goals.shirtText=t.value;goalsDirty=true;scheduleSave();drawAvatar();return}
   if(t.dataset.g){const v=t.value===""?null:parseFloat(t.value);S.goals[t.dataset.g]=num(v)?v:null;goalsDirty=true;scheduleSave();updateDerived();if(t.dataset.g==="bar")plateRefresh();return}
   const p=t.dataset.f;if(!p||t.tagName==="SELECT")return;
@@ -2361,7 +2359,7 @@ const isQ=t=>t&&(t.id==="fd-q"||t.id==="mb-q");
 view.addEventListener("focusin",e=>{if(isQ(e.target)){const px=e.target.id.slice(0,2);S.dd[px].open=true;renderDrop(px)}});
 view.addEventListener("focusout",e=>{if(isQ(e.target)){const px=e.target.id.slice(0,2);setTimeout(()=>{if(document.activeElement?.id!==px+"-q"){S.dd[px].open=false;renderDrop(px)}},150)}});
 view.addEventListener("pointerdown",e=>{if(e.target.closest(".drop"))e.preventDefault()});
-view.addEventListener("toggle",e=>{const t=e.target;if(t.id==="bpd")S.bpOpen=t.open;else if(t.id==="rtcard")S.rtOpen=t.open;else if(t.id==="wpcard")S.wpOpen=t.open;else if(t.id==="exfold")S.exOpen=t.open;else if(t.id==="cardiocard")S.cdOpen=t.open;else if(t.id==="usual")S.usOpen=t.open;else if(t.id==="morecard")S.moreOpen=t.open;else if(t.dataset.asec){const k=t.dataset.asec;if(t.open){S.asec=k;view.querySelectorAll("details[data-asec][open]").forEach(x=>{if(x!==t)x.open=false});if(k==="own"&&!S.fnew){S.fnew=true;S.fnewName="";renderNew()}}else{if(S.asec===k)S.asec=null;if(k==="own"){S.fnew=false;renderNew()}}}else if(t.id==="plancard")S.planOpen=t.open;else if(t.id==="figcard")S.figOpen=t.open;else if(t.id==="ibtype")S.ibOpen=t.open;else if(t.id==="iball")S.ibT=t.open;else if(t.id==="wkmore"){S.wkMore=t.open;t.firstElementChild.textContent=t.open?"Less":"More about this week"}else if(t.id==="quickcard")S.quickOpen=t.open;else if(t.id==="shopcard")S.shopOpen=t.open;else if(t.id==="wkform")S.wkOpen={m:mondayOf(S.date),v:t.open};else if(t.id==="dosecard")S.doseOpen=t.open;else if(t.id==="bloodcard")S.bloodOpen=t.open;else if(t.id==="bl-more"&&S.bl)S.bl.more=t.open},true);
+view.addEventListener("toggle",e=>{const t=e.target;if(t.dataset.fold){S.fo={...S.fo,[t.dataset.fold]:t.open};if(t.open&&t.querySelector("[data-chart]"))drawCharts()}else if(t.id==="bpd")S.bpOpen=t.open;else if(t.id==="rtcard")S.rtOpen=t.open;else if(t.id==="wpcard")S.wpOpen=t.open;else if(t.id==="exfold")S.exOpen=t.open;else if(t.id==="cardiocard")S.cdOpen=t.open;else if(t.id==="usual")S.usOpen=t.open;else if(t.id==="morecard")S.moreOpen=t.open;else if(t.dataset.asec){const k=t.dataset.asec;if(t.open){S.asec=k;view.querySelectorAll("details[data-asec][open]").forEach(x=>{if(x!==t)x.open=false});if(k==="own"&&!S.fnew){S.fnew=true;S.fnewName="";renderNew()}}else{if(S.asec===k)S.asec=null;if(k==="own"){S.fnew=false;renderNew()}}}else if(t.id==="plancard")S.planOpen=t.open;else if(t.id==="figcard")S.figOpen=t.open;else if(t.id==="ibtype")S.ibOpen=t.open;else if(t.id==="iball")S.ibT=t.open;else if(t.id==="wkmore"){S.wkMore=t.open;t.firstElementChild.textContent=t.open?"Less":"More about this week"}else if(t.id==="quickcard")S.quickOpen=t.open;else if(t.id==="shopcard")S.shopOpen=t.open;else if(t.id==="wkform")S.wkOpen={m:mondayOf(S.date),v:t.open};else if(t.id==="dosecard")S.doseOpen=t.open;else if(t.id==="bloodcard")S.bloodOpen=t.open;else if(t.id==="bl-more"&&S.bl)S.bl.more=t.open},true);
 view.addEventListener("keydown",e=>{const t=e.target;
   if(isQ(t)){const px=t.id.slice(0,2),st=S.dd[px],n=st.opts.length;
     if(e.key==="ArrowDown"){e.preventDefault();if(!st.open){st.open=true}else if(n)st.act=(st.act+1)%n;renderDrop(px)}
