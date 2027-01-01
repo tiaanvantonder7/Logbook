@@ -505,6 +505,10 @@ details#wkform{margin-top:0;border-top:0}details#wkform>summary{font-size:inheri
 .ibleg{display:flex;gap:16px;font-size:14px;font-weight:600;margin-bottom:6px}.ibleg i{display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--accent);margin-right:6px}.ibleg i.b{background:var(--amber)}
 .ibt{width:100%;border-collapse:collapse;font-size:14.5px}.ibt th,.ibt td{padding:9px 4px;text-align:right;border-top:1px solid var(--line)}.ibt th{border-top:0;color:var(--muted);font-size:13px}.ibt th:first-child,.ibt td:first-child{text-align:left}.ibt small{color:var(--muted)}
 @media (min-width:700px){.ibg{grid-template-columns:repeat(4,minmax(0,1fr))}.ibtwo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* workout routines */
+.split.many{grid-template-columns:repeat(3,minmax(0,1fr))}.rtr{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:60px;border-top:1px solid var(--line)}.rtr:first-of-type{border-top:0}.rtr b,.rtr span{display:block}.rtr span{color:var(--muted);font-size:13.5px}.rtr>div{min-width:0;overflow-wrap:anywhere}
+.rtc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.rte{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) 44px 44px;gap:8px;align-items:end;border-top:1px solid var(--line);padding:12px 0}.rte .nm{grid-column:1/7;grid-row:1}.rte>button{grid-row:1}.rte .field:nth-child(2){grid-column:1/3}.rte .field:nth-child(3){grid-column:3/6}.rte .field:nth-child(4){grid-column:6/9}.rte .field{margin:0}.rte .rm{width:44px;height:48px}.rte .iconbtn{width:44px;height:48px}
+@media (min-width:700px){.rte{grid-template-columns:minmax(0,1fr) 70px 88px 104px 44px 44px}.rte>.field.nm,.rte>.field:nth-child(n),.rte>button{grid-column:auto;grid-row:auto}}
 </style></head><body>
 
 <header>
@@ -642,7 +646,7 @@ async function init(){
     S.mode="local";localLoad();restLoad();S.loading=false;setStatus("","Saved on this device");renderAll();
   }
 }
-function isEditing(){const a=document.activeElement;return(a&&document.getElementById("view").contains(a)&&(a.tagName==="INPUT"||a.tagName==="SELECT"||a.tagName==="TEXTAREA"))||!!S.fsel||!!S.fnew||!!S.mb||!!S.dz||!!S.bl||S.fedit!=null}
+function isEditing(){const a=document.activeElement;return(a&&document.getElementById("view").contains(a)&&(a.tagName==="INPUT"||a.tagName==="SELECT"||a.tagName==="TEXTAREA"))||!!S.fsel||!!S.fnew||!!S.mb||!!S.dz||!!S.bl||S.fedit!=null||!!S.rt}
 
 /* ---------- charts ---------- */
 function niceNum(x){const e=Math.floor(Math.log10(x)),fr=x/10**e;return(fr<1.5?1:fr<3?2:fr<7?5:10)*10**e}
@@ -710,7 +714,7 @@ function statTile(k,v,unit,dec,delta,goal,lowerBetter,sub){
   return`<div class="stat"><span class="k">${k}</span><span class="v">${num(v)?f(v,dec):"–"}${num(v)&&unit?`<small>${unit}</small>`:""}</span><span class="delta ${cls}">${dl||"&nbsp;"}</span></div>`}
 const dlt=s=>s.length>1?s[s.length-1].v-s[0].v:null,lastV=s=>s.length?s[s.length-1].v:null;
 
-const ICON={cal:'<rect x="3" y="4.500" width="18" height="16" rx="4"/><path d="M3 9.500h18M8 2.500v4M16 2.500v4"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>',grid:'<rect x="3.500" y="3.500" width="7" height="7" rx="2"/><rect x="13.500" y="3.500" width="7" height="7" rx="2"/><rect x="3.500" y="13.500" width="7" height="7" rx="2"/><rect x="13.500" y="13.500" width="7" height="7" rx="2"/>',week:'<path d="M4 19V11M10 19V5M16 19v-6M21 19H3"/>',target:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".6"/>',flag:'<path d="M5 21V4M5 5c4-2.500 8 2.500 14 0v9c-6 2.500-10-2.500-14 0"/>',pie:'<path d="M11 4a8.500 8.500 0 1 0 9 9h-9z"/><path d="M14 2.500A8 8 0 0 1 21.500 10H14z"/>',search:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',bolt:'<path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/>',book:'<path d="M12 6.500C10 4.500 7 4 3.500 4.500v14c3.500-.5 6.500 0 8.500 2 2-2 5-2.500 8.500-2v-14C17 4 14 4.500 12 6.500zM12 6.500v14"/>',cart:'<path d="M3 4h2.500l2.200 10.500h9.800L20 7.500H6.300"/><circle cx="9" cy="19" r="1.500"/><circle cx="16.500" cy="19" r="1.500"/>',flame:'<path d="M12 3c1 4 5.500 5.500 5.500 11a5.500 5.500 0 0 1-11 0c0-2.500 1.500-3.500 2-5.500 1.500 1 2 2 2 3.500C12 10 12.500 6.500 12 3z"/>',bell:'<path d="M6.500 6.500v11M17.500 6.500v11M3.500 9.500v5M20.500 9.500v5M6.500 12h11"/>',heart:'<path d="M12 20C5 15 3 11.500 3.500 8.500 4.200 5 9 4 12 8c3-4 7.800-3 8.500.5C21 11.500 19 15 12 20z"/>',body:'<circle cx="12" cy="5" r="2.500"/><path d="M5 9.500c4.500 1.200 9.500 1.200 14 0M12 10.500v4.500M12 15l-3.500 6.500M12 15l3.500 6.500"/>',ruler:'<path d="M3 15.500L15.500 3 21 8.500 8.500 21z"/><path d="M7 11.500l2 2M10.500 8l2 2M14 4.500l2 2"/>',line:'<path d="M3 18c3-4 5.500-6 8-4.500S16 15 21 7"/><path d="M16 7h5v5"/>',save:'<path d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500M4 17v3.500h16V17"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 20.500c1.500-4 4.500-5.500 8-5.500s6.500 1.500 8 5.500"/>',medal:'<circle cx="12" cy="15" r="5.500"/><path d="M9 10L6 3M15 10l3-7M10 3h4"/>'};
+const ICON={list:'<path d="M8.500 6.500h11M8.500 12h11M8.500 17.500h11M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01"/>',cal:'<rect x="3" y="4.500" width="18" height="16" rx="4"/><path d="M3 9.500h18M8 2.500v4M16 2.500v4"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>',grid:'<rect x="3.500" y="3.500" width="7" height="7" rx="2"/><rect x="13.500" y="3.500" width="7" height="7" rx="2"/><rect x="3.500" y="13.500" width="7" height="7" rx="2"/><rect x="13.500" y="13.500" width="7" height="7" rx="2"/>',week:'<path d="M4 19V11M10 19V5M16 19v-6M21 19H3"/>',target:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r=".6"/>',flag:'<path d="M5 21V4M5 5c4-2.500 8 2.500 14 0v9c-6 2.500-10-2.500-14 0"/>',pie:'<path d="M11 4a8.500 8.500 0 1 0 9 9h-9z"/><path d="M14 2.500A8 8 0 0 1 21.500 10H14z"/>',search:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',bolt:'<path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/>',book:'<path d="M12 6.500C10 4.500 7 4 3.500 4.500v14c3.500-.5 6.500 0 8.500 2 2-2 5-2.500 8.500-2v-14C17 4 14 4.500 12 6.500zM12 6.500v14"/>',cart:'<path d="M3 4h2.500l2.200 10.500h9.800L20 7.500H6.300"/><circle cx="9" cy="19" r="1.500"/><circle cx="16.500" cy="19" r="1.500"/>',flame:'<path d="M12 3c1 4 5.500 5.500 5.500 11a5.500 5.500 0 0 1-11 0c0-2.500 1.500-3.500 2-5.500 1.500 1 2 2 2 3.500C12 10 12.500 6.500 12 3z"/>',bell:'<path d="M6.500 6.500v11M17.500 6.500v11M3.500 9.500v5M20.500 9.500v5M6.500 12h11"/>',heart:'<path d="M12 20C5 15 3 11.500 3.500 8.500 4.200 5 9 4 12 8c3-4 7.800-3 8.500.5C21 11.500 19 15 12 20z"/>',body:'<circle cx="12" cy="5" r="2.500"/><path d="M5 9.500c4.500 1.200 9.500 1.200 14 0M12 10.500v4.500M12 15l-3.500 6.500M12 15l3.500 6.500"/>',ruler:'<path d="M3 15.500L15.500 3 21 8.500 8.500 21z"/><path d="M7 11.500l2 2M10.500 8l2 2M14 4.500l2 2"/>',line:'<path d="M3 18c3-4 5.500-6 8-4.500S16 15 21 7"/><path d="M16 7h5v5"/>',save:'<path d="M12 3.500v11M7.500 10.500l4.500 4.500 4.500-4.500M4 17v3.500h16V17"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 20.500c1.500-4 4.500-5.500 8-5.500s6.500 1.500 8 5.500"/>',medal:'<circle cx="12" cy="15" r="5.500"/><path d="M9 10L6 3M15 10l3-7M10 3h4"/>'};
 function ico(n){return`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`}
 /* card heading used on every screen */
 function hd(i,t,cap="",right=""){return`<div class="hd">${i?`<span class="ic">${ico(i)}</span>`:""}<div><h3>${t}</h3>${cap?`<p class="cap">${cap}</p>`:""}</div>${right}</div>`}
@@ -1344,11 +1348,82 @@ function renderMacros(){
 
 /* 3 · Workout log */
 /* the split is read from recent session names (push, pull, legs until there are some); nothing extra is stored */
-function splitInfo(ds){const seen=new Map(),from=addDays(ds,-35);Object.keys(S.days).filter(k=>k<ds&&k>=from).sort().reverse().forEach(k=>{const n=(S.days[k].workout?.name||"").trim();if(n&&lifted(S.days[k])&&!seen.has(n.toLowerCase()))seen.set(n.toLowerCase(),{n,last:k})});
+/* workout routines: plans kept in the settings. Workouts already done are never changed by editing or deleting one */
+function routines(){return S.goals.routines||[]}
+function rtBy(n){const k=(n||"").trim().toLowerCase();return routines().find(x=>x.n.trim().toLowerCase()===k)}
+function rtReps(e){return num(e.lo)?num(e.hi)&&e.hi!==e.lo?`${e.lo}–${e.hi}`:String(e.lo):""}
+function rtLine(e){return`${e.s} ×${rtReps(e)?" "+rtReps(e):""}${num(e.w)&&e.w>0?`, ${f(e.w,2)} kg`:""}`}
+/* last workout started from this routine */
+function rtLast(R,before){const k=Object.keys(S.days).filter(x=>x<before&&S.days[x].workout?.rid===R.id&&(S.days[x].workout.ex||[]).some(e=>e.n)).sort().pop();return k?{date:k,w:S.days[k].workout}:null}
+/* weights and reps come from last time, unless the starting weight was changed since */
+/* was the starting weight set after that workout? */
+function rtNewer(e,L){return num(e.at)&&e.at>(num(L.w.t1)?L.w.t1:tOf(L.date)+DAY)}
+function rtBuild(R,before){const L=rtLast(R,before);return R.ex.map(e=>{const k=e.n.trim().toLowerCase(),o=L&&(L.w.ex||[]).find(x=>(x.n||"").trim().toLowerCase()===k),P=o&&!rtNewer(e,L)?setsOf(o).filter(x=>num(x.r)||num(x.w)):[];
+  return{n:e.n,sets:Array.from({length:e.s},(_,j)=>{const q=P[j]||P[P.length-1],z={},rr=num(q?.r)?q.r:e.lo,w=num(q?.w)?q.w:e.w;if(num(rr))z.r=rr;if(num(w))z.w=w;return z})}})}
+/* every set at the top of the range last time: suggest a small step up */
+function rtStep(R,e,before){const L=rtLast(R,before);if(!L||!num(e.hi)||rtNewer(e,L))return null;const o=(L.w.ex||[]).find(x=>(x.n||"").trim().toLowerCase()===e.n.trim().toLowerCase()),P=o?setsOf(o):[];if(P.length<e.s||!P.every(x=>x.done&&num(x.r)&&x.r>=e.hi&&num(x.w)&&x.w>0))return null;const w=Math.min(...P.map(x=>x.w));return Math.round((w+(w>=10?2.5:1))*100)/100}
+function rtHint(d,i){const w=d.workout,R=w?.rid&&routines().find(x=>x.id===w.rid),x=w?.ex?.[i],e=R&&x?.n&&R.ex.find(y=>y.n.trim().toLowerCase()===x.n.trim().toLowerCase());if(!e)return"";const up=rtStep(R,e,S.date),left=setsOf(x).some(y=>!y.done&&y.w!==up);return`${rtReps(e)?`Aim for ${e.s} × ${rtReps(e)}. `:""}${num(up)&&left?`<button class="btn ghost small" data-rtup="${i}:${up}">You hit ${e.hi} on every set. Use ${f(up,2)} kg</button> `:""}`}
+function startRoutine(R){const d=ensureDay();d.workout={...(d.workout||{}),name:R.n,rid:R.id,ex:rtBuild(R,S.date)};if(!d.workout.ex.length)d.workout.ex=[{sets:[{},{},{}]}];touch(S.date);S.wPick=null;openWorkout()}
+/* Push, Pull and Legs as they are now become routines, so adding a first routine doesn't lose them */
+function rtSeed(skip=[]){return["Push","Pull","Legs"].filter(n=>!skip.includes(n.toLowerCase())).map((n,i)=>{const L=lastNamed(n);return{id:"r"+Date.now().toString(36)+"s"+i,n,rot:true,ex:L?rtFrom(L.w):[]}})}
+function rtFrom(w){return(w.ex||[]).filter(e=>e.n).map(e=>{const P=setsOf(e),R=P.map(x=>x.r).filter(num),W=P.map(x=>x.w).filter(num),o={n:e.n.trim(),s:Math.min(10,Math.max(1,P.length))};if(R.length){o.lo=Math.min(...R);o.hi=Math.max(...R)}if(W.length)o.w=Math.max(...W);return o})}
+function rtSaveAll(L){S.goals.routines=L;goalsDirty=true;scheduleSave()}
+function rtCard(){const L=routines(),p=S.rtp;return`<details class="card" id="rtcard" ${S.rtOpen?"open":""}><summary>${hd("list","Your routines",L.length?`${L.length} saved`:"Make your own workouts")}</summary>
+  ${p?`<div class="pick" style="margin-top:0"><b>${p.length} routine${p.length===1?"":"s"} found</b>${p.map(R=>`<p style="margin-top:10px"><b>${esc(R.n)}</b>${R.rot?"":" <small class=\"cap\">not in the rotation</small>"}</p>${rtBy(R.n)?`<p class="cap"><b>Replaces your routine with this name.</b></p>`:""}<ul class="wlist">${R.ex.map(e=>`<li><span>${esc(e.n)}</span><span>${rtLine(e)}</span></li>`).join("")}</ul>`).join("")}<div class="datarow" style="margin-top:10px"><button class="btn small" data-rtpsave>Save ${p.length===1?"routine":p.length+" routines"}</button><button class="btn ghost small" data-rtpno>Cancel</button></div></div>`
+  :`${L.map(R=>`<div class="rtr"><div><b>${esc(R.n)}</b><span>${R.ex.length} exercise${R.ex.length===1?"":"s"}${R.rot?", in the rotation":""}</span></div><button class="btn ghost small" data-rted="${esc(R.id)}" aria-label="Edit ${esc(R.n)}">Edit</button></div>`).join("")}
+  <p class="cap" id="rt-msg" role="status" style="margin:10px 0">${esc(S.rtMsg||(L.length?"":"Push, Pull and Legs stay. Add your own next to them."))}</p>
+  ${S.rtNew?rtChooser():`<button class="btn small" data-rtnew="1">+ New routine</button>`}`}
+  <input type="file" id="rtfile" accept=".json,application/json,text/plain" aria-label="Routine file" hidden></details>`}
+function rtChooser(){const L=routines(),seen=new Set(),W=[];Object.keys(S.days).sort().reverse().forEach(k=>{const w=S.days[k].workout;if(!w||!(w.ex||[]).some(e=>e.n)||W.length>=10)return;const q=(w.name||"Workout").toLowerCase()+"|"+w.ex.map(e=>(e.n||"").toLowerCase()).join();if(seen.has(q))return;seen.add(q);W.push([k,w])});
+  return`<div class="pick" style="margin-top:0"><b>Start from</b><div class="rtc"><button class="btn ghost" data-rtfrom="blank">Blank</button><button class="btn ghost" data-rtfrom="file">A file from Claude</button></div>
+  ${L.length?`<div class="field" style="margin-top:10px"><label for="rt-copy">Another routine</label><div class="inp"><select id="rt-copy"><option value="">Choose one to copy</option>${L.map(R=>`<option value="${esc(R.id)}">${esc(R.n)}</option>`).join("")}</select></div></div>`:""}
+  ${W.length?`<div class="field" style="margin-top:10px"><label for="rt-past">A past workout</label><div class="inp"><select id="rt-past"><option value="">Choose one to copy</option>${W.map(([k,w])=>`<option value="${k}">${esc(w.name||"Workout")}, ${fd(k,{day:"numeric",month:"short",year:"numeric"})}</option>`).join("")}</select></div></div>`:""}
+  <button class="btn ghost small" style="margin-top:10px" data-rtnew="">Cancel</button></div>`}
+function rtOpenEdit(R){S.rt={...clone(R),ex:(R.ex||[]).map(e=>({...e,reps:rtReps(e).replace("–","-")}))};if(!S.rt.ex.length)S.rt.ex=[{n:"",s:3,reps:"8-12"}];S.rtNew=false;S.rtMsg="";S.rtErr="";S.rtDel=false;renderView();window.scrollTo(0,0)}
+function rtEditor(){const R=S.rt,old=routines().some(x=>x.id===R.id);return`<div class="card" id="rtedit"><div class="addtop"><h2>${old?"Edit routine":"New routine"}</h2><button class="btn ghost small" data-rtx>Cancel</button></div>
+  <div class="field"><label for="rt-n">Name</label><div class="inp"><input id="rt-n" data-rt="n" type="text" maxlength="30" placeholder="e.g. Full body" value="${esc(R.n||"")}"></div></div>
+  <label class="check" style="min-height:48px;display:flex;align-items:center;gap:10px;margin:6px 0"><input type="checkbox" id="rt-rot" ${R.rot?"checked":""}> <span>Takes turns as "Next up"</span></label>
+  <datalist id="exlist">${exNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+  ${R.ex.map((e,i)=>`<div class="rte"><div class="field nm"><label for="rt-e${i}">Exercise ${i+1}</label><div class="inp"><input id="rt-e${i}" data-rt="${i}.n" type="text" list="exlist" maxlength="60" placeholder="e.g. Bench press" value="${esc(e.n||"")}"></div></div>
+    <div class="field"><label for="rt-s${i}">Sets</label><div class="inp"><input id="rt-s${i}" data-rt="${i}.s" type="number" inputmode="numeric" min="1" max="10" step="1" value="${e.s??""}"></div></div>
+    <div class="field"><label for="rt-r${i}">Reps</label><div class="inp"><input id="rt-r${i}" data-rt="${i}.reps" type="text" maxlength="9" placeholder="8-12" value="${esc(e.reps||"")}"></div></div>
+    <div class="field"><label for="rt-w${i}">Start at</label><div class="inp"><input id="rt-w${i}" data-rt="${i}.w" type="number" inputmode="decimal" step="any" min="0" value="${e.w??""}"><em>kg</em></div></div>
+    <button class="iconbtn" data-rtmv="${i}" aria-label="Move exercise ${i+1} up" ${i?"":"disabled"}>↑</button><button class="rm" data-rtrm="${i}" aria-label="Remove exercise ${i+1}">×</button></div>`).join("")}
+  <button class="btn ghost small" style="margin-top:12px" data-rtadd>+ Add exercise</button>
+  <p class="cap" id="rt-err" role="alert" style="margin:10px 0;color:var(--danger)">${esc(S.rtErr||"")}</p>
+  <button class="btn big" data-rtsave>Save routine</button>
+  ${old?S.rtDel?`<div class="datarow" style="margin-top:10px"><button class="btn danger small" data-rtdel="yes">Delete this routine</button><button class="btn ghost small" data-rtdel="no">Keep it</button></div><p class="cap">Workouts you've already done stay in your history.</p>`:`<button class="btn ghost small" style="margin-top:10px" data-rtdel="ask">Delete</button>`:""}</div>`}
+/* turns the editor's or a file's entries into a clean routine, or says what's wrong */
+function rtClean(R){const n=String(R.n||"").trim().slice(0,30);if(!n)return"Give the routine a name.";const ex=[];for(const e of(Array.isArray(R.ex)?R.ex:[]).slice(0,30)){const nm=String(e.n||"").trim().slice(0,60);if(!nm)continue;const sN=Math.round(+e.s);if(!(sN>=1&&sN<=10))return`Enter 1 to 10 sets for ${nm}.`;const o={n:nm,s:sN},m=String(e.reps||"").trim().match(/^(\d{1,3})(?:\s*(?:-|–|to)\s*(\d{1,3}))?$/);if(String(e.reps||"").trim()&&!m)return`Write the reps for ${nm} as 10 or 8-12.`;if(m){let a=+m[1],b=m[2]?+m[2]:a;if(a>b)[a,b]=[b,a];if(a<1)return`Write the reps for ${nm} as 10 or 8-12.`;o.lo=a;o.hi=b}const w=e.w===""||e.w==null?null:+e.w;if(num(w)&&w>=0&&w<=1000)o.w=w;if(num(e.at))o.at=e.at;ex.push(o)}
+  if(!ex.length)return"Add at least one exercise.";return{id:R.id||"r"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),n,rot:!!R.rot,ex}}
+function rtSave(){const R=rtClean(S.rt),fail=m=>{S.rtErr=m;const e=document.getElementById("rt-err");if(e)e.textContent=m};if(typeof R==="string")return fail(R);let L=routines().slice();const first=!L.length;if(L.some(x=>x.id!==R.id&&x.n.toLowerCase()===R.n.toLowerCase()))return fail("You already have a routine with this name.");
+  const i=L.findIndex(x=>x.id===R.id),old=L[i];R.ex.forEach(e=>{const o=old&&old.ex.find(x=>x.n.toLowerCase()===e.n.toLowerCase());if(o&&o.w!==e.w)e.at=Date.now();else if(o&&o.at)e.at=o.at;else delete e.at});
+  if(i>=0)L[i]=R;else{if(first)L=rtSeed([R.n.toLowerCase()]);const std=["push","pull","legs"].indexOf(R.n.toLowerCase());std>=0&&first?L.splice(std,0,R):L.push(R)}
+  rtSaveAll(L);S.rt=null;S.rtOpen=true;S.rtMsg=`${R.n} saved.`;S.wPick=R.n;renderView();window.scrollTo(0,0)}
+async function rtFile(file){S.rtMsg="";S.rtp=null;try{const x=JSON.parse(await file.text()),A=Array.isArray(x.routines)?x.routines.slice(0,20):[];const L=A.map(R=>rtClean({...R,id:null,ex:(R.ex||[]).map(e=>({...e,at:null,reps:e.reps??rtReps(e)}))}));if(!L.length||L.some(y=>typeof y==="string"))S.rtMsg="I couldn't find routines in this file.";else S.rtp=L}catch(e){S.rtMsg="I couldn't read that file."}S.rtOpen=true;renderView();document.getElementById("rtcard")?.scrollIntoView({block:"start"})}
+function rtFileSave(){const P=S.rtp;if(!P)return;let L=routines().slice();if(!L.length)L=rtSeed(P.map(x=>x.n.toLowerCase()));const t=Date.now();P.forEach(R=>{const i=L.findIndex(x=>x.n.toLowerCase()===R.n.toLowerCase());if(i>=0){R.id=L[i].id;R.ex.forEach(e=>e.at=t);L[i]=R}else L.push(R)});rtSaveAll(L);S.rtp=null;S.rtNew=false;S.rtMsg=`${P.length} routine${P.length===1?"":"s"} saved.`;S.wPick=null;renderView();window.scrollTo(0,0)}
+/* returns true when the tap was for routines */
+function rtClick(t){const q=a=>t.closest("["+a+"]");let b;
+  if(b=q("data-rtnew")){S.rtNew=!!b.dataset.rtnew;S.rtMsg="";renderView();return true}
+  if(b=q("data-rtfrom")){if(b.dataset.rtfrom==="file")document.getElementById("rtfile")?.click();else rtOpenEdit({n:"",rot:false,ex:[]});return true}
+  if(b=q("data-rted")){const R=routines().find(x=>x.id===b.dataset.rted);if(R)rtOpenEdit(R);return true}
+  if(q("data-rtpsave")){rtFileSave();return true}if(q("data-rtpno")){S.rtp=null;renderView();return true}
+  if(b=q("data-rtup")){const[i,w]=b.dataset.rtup.split(":").map(Number),d=ensureDay(),x=d.workout?.ex?.[i];if(x){x.sets=setsOf(x).map(y=>y.done?y:{...y,w});touch(S.date);renderView()}return true}
+  if(!S.rt)return false;
+  if(q("data-rtx")){S.rt=null;renderView();window.scrollTo(0,0);return true}
+  if(q("data-rtadd")){S.rt.ex.push({n:"",s:3,reps:"8-12"});renderView();const e=document.getElementById("rt-e"+(S.rt.ex.length-1));e?.focus();return true}
+  if(b=q("data-rtmv")){const i=+b.dataset.rtmv;if(i>0){const E=S.rt.ex;[E[i-1],E[i]]=[E[i],E[i-1]];renderView()}return true}
+  if(b=q("data-rtrm")){S.rt.ex.splice(+b.dataset.rtrm,1);renderView();return true}
+  if(b=q("data-rtdel")){const v=b.dataset.rtdel;if(v==="yes"){const n=S.rt.n;rtSaveAll(routines().filter(x=>x.id!==S.rt.id));S.rt=null;S.wPick=null;S.rtOpen=true;S.rtMsg=`${n} deleted.`}else S.rtDel=v==="ask";renderView();return true}
+  if(q("data-rtsave")){rtSave();return true}return false}
+
+function splitInfo(ds){if(routines().length){const from=addDays(ds,-35),done={};Object.keys(S.days).filter(k=>k<ds&&lifted(S.days[k])).sort().forEach(k=>{const n=(S.days[k].workout?.name||"").trim().toLowerCase();if(n)done[n]=k});
+  const L=routines().map(R=>({n:R.n,last:done[R.n.toLowerCase()]||null,R})),T=L.filter(x=>x.R.rot),O=T.length?T:L,z=x=>x.last&&x.last>=from?x.last:"";return{L,next:O.slice().sort((a,b)=>z(a).localeCompare(z(b)))[0]}}
+  const seen=new Map(),from=addDays(ds,-35);Object.keys(S.days).filter(k=>k<ds&&k>=from).sort().reverse().forEach(k=>{const n=(S.days[k].workout?.name||"").trim();if(n&&lifted(S.days[k])&&!seen.has(n.toLowerCase()))seen.set(n.toLowerCase(),{n,last:k})});
   const PPL=["Push","Pull","Legs"],got=[...seen.values()],std=got.every(x=>PPL.some(p=>p.toLowerCase()===x.n.toLowerCase()));let L=std?PPL.map(p=>seen.get(p.toLowerCase())||{n:p,last:null}):got.slice(0,4).reverse();
   const next=got.length?L.slice().sort((a,b)=>String(a.last||"").localeCompare(String(b.last||"")))[0]:L[0];return{L,next}}
 function copySession(date){const src=S.days[date]?.workout;if(!src)return;const d=ensureDay();d.workout={ex:(src.ex||[]).filter(x=>x.n).map(x=>({n:x.n,sets:setsOf(x).map(s=>({r:s.r,w:s.w}))}))};if(src.name)d.workout.name=src.name;touch(S.date);renderView()}
-function startSplit(n){const src=lastNamed(n);if(src)copySession(src.date);const d=ensureDay();d.workout=d.workout||{};d.workout.name=n;if(!(d.workout.ex||[]).length)d.workout.ex=[{sets:[{},{},{}]}];touch(S.date);S.wPick=null;openWorkout()}
+function startSplit(n){const R=rtBy(n);if(R){startRoutine(R);return}const src=lastNamed(n);if(src)copySession(src.date);const d=ensureDay();d.workout=d.workout||{};d.workout.name=n;if(!(d.workout.ex||[]).length)d.workout.ex=[{sets:[{},{},{}]}];touch(S.date);S.wPick=null;openWorkout()}
 /* "in progress" is remembered on this phone only (like the rest timer); a session ticked in the last 3 hours counts on any device */
 /* stored with the account it belongs to, so another account on the same phone never picks it up */
 function wFlag(v){const me=(S.uid||"local")+"|";try{if(v===undefined){const x=localStorage.getItem("tl-active")||"";return x.startsWith(me)?x.slice(me.length):""}v?localStorage.setItem("tl-active",me+v):localStorage.removeItem("tl-active")}catch(e){return""}}
@@ -1359,10 +1434,10 @@ function exList(L){return`<ul class="wlist">${L.filter(e=>e.n).map(e=>`<li><span
 function exFold(L,cap,note=""){const n=L.filter(e=>e.n).length;return`<details class="asec wfold" id="exfold" ${S.exOpen?"open":""}><summary><b>${n} exercise${n===1?"":"s"}</b><span>${cap}</span></summary>${exList(L)}${note?`<p class="cap">${note}</p>`:""}</details>`}
 function lastNamed(n){const k=n.trim().toLowerCase(),ds=Object.keys(S.days).filter(x=>x<S.date&&(S.days[x].workout?.name||"").trim().toLowerCase()===k&&(S.days[x].workout.ex||[]).some(e=>e.n)).sort().pop();return ds?{date:ds,w:S.days[ds].workout}:null}
 function workoutHero(d){const ex=d.workout?.ex||[],has=ex.some(e=>e.n),nm=(d.workout?.name||"").trim(),I=splitInfo(S.date),n=sessions(mondayOf(S.date)),g=weekGoal(),T=S.date===today(),live=isActive();
-  const sel=I.L.find(x=>x.n.toLowerCase()===(S.wPick||nm||"").toLowerCase())||I.next,src=has?null:lastNamed(sel.n),ls=has?null:lastSession(S.date);
+  const sel=I.L.find(x=>x.n.toLowerCase()===(S.wPick||nm||"").toLowerCase())||I.next,src=has||sel.R?null:lastNamed(sel.n),ls=has||sel.R?null:lastSession(S.date),rl=!has&&sel.R?rtLast(sel.R,S.date):null;
   return`<div class="card" id="w-over">${hd("bell",has?esc(nm||"Workout"):T?`Next up: ${esc(I.next.n)}`:"No workout logged",has?`${live?"In progress. ":""}<span id="w-prog">${wProg(d)}</span>`:"Pick a session, then start")}
-  <div class="split" role="group" aria-label="Workout split">${I.L.map(x=>{const on=(has?nm:sel.n).toLowerCase()===x.n.toLowerCase(),sub=has&&on?(T?"Today":"This day"):x.last?fd(x.last):"Not yet";return has?`<span class="sp${on?" on":""}">${esc(x.n)}<small>${sub}</small></span>`:`<button data-split="${esc(x.n)}" class="${on?"on":""}" aria-pressed="${on}">${esc(x.n)}<small>${x===I.next?"Next":sub}</small></button>`}).join("")}</div>
-  ${has?exFold(ex,""):src?exFold(src.w.ex,"From "+fd(src.date,{weekday:"short",day:"numeric",month:"short"}),"You can change anything once you start."):`<p class="cap">No earlier ${esc(sel.n)} session to copy, so you'll add your exercises as you go.</p>`}
+  <div class="split${I.L.length>4?" many":""}" role="group" aria-label="Workout split">${I.L.map(x=>{const on=(has?nm:sel.n).toLowerCase()===x.n.toLowerCase(),sub=has&&on?(T?"Today":"This day"):x.last?fd(x.last):"Not yet";return has?`<span class="sp${on?" on":""}">${esc(x.n)}<small>${sub}</small></span>`:`<button data-split="${esc(x.n)}" class="${on?"on":""}" aria-pressed="${on}">${esc(x.n)}<small>${x===I.next?"Next":sub}</small></button>`}).join("")}</div>
+  ${has?exFold(ex,""):sel.R?sel.R.ex.length?exFold(rtBuild(sel.R,S.date),rl?"Weights from "+fd(rl.date,{weekday:"short",day:"numeric",month:"short"}):"Starting weights","You can change anything once you start."):`<p class="cap">This routine is empty. Edit it below to add exercises.</p>`:src?exFold(src.w.ex,"From "+fd(src.date,{weekday:"short",day:"numeric",month:"short"}),"You can change anything once you start."):`<p class="cap">No earlier ${esc(sel.n)} session to copy, so you'll add your exercises as you go.</p>`}
   <button class="btn big" style="margin-top:12px" data-wstart="${has?"open":esc(sel.n)}">${has?(live?"Resume workout":"Open workout"):`Start ${esc(sel.n)}`}</button>
   ${ls&&ls.date!==src?.date?`<button class="btn ghost big" style="margin-top:8px" data-repeat="${ls.date}">Repeat ${esc(ls.w.name||"last session")} from ${fd(ls.date)}</button>`:""}
   <div class="meter" style="margin-top:14px"><div class="t"><b>This week</b><span id="w-week">${n} of ${f(g,0)} workouts</span></div>${bar(n/g*100,n>=g?"var(--good)":"")}</div></div>`}
@@ -1376,7 +1451,7 @@ function renderWorkout(){
       <div class="exhead"><div class="field"><label for="f-ex${i}">Exercise ${i+1}</label><div class="inp"><input id="f-ex${i}" data-f="workout.ex.${i}.n" data-t="text" type="text" list="exlist" placeholder="e.g. Bench press" value="${esc(e.n||"")}"></div></div><button class="rm" data-rm="workout.ex.${i}" aria-label="Remove exercise">×</button></div>
       <div class="sets"><div class="setrow h"><span>Set</span><span>Reps</span><span>kg</span><span>Done</span><span></span></div>
       ${ss.map((s,j)=>`<div class="setrow"><span class="sn">${j+1}</span><div class="inp"><input data-f="workout.ex.${i}.sets.${j}.r" type="number" inputmode="numeric" step="1" min="0" value="${num(s.r)?s.r:""}" aria-label="Set ${j+1} reps"></div><div class="inp"><input data-f="workout.ex.${i}.sets.${j}.w" type="number" inputmode="decimal" step="any" min="0" value="${num(s.w)?s.w:""}" aria-label="Set ${j+1} kg"></div><button class="tick" data-done="${i}.${j}" aria-label="Set ${j+1} done" aria-pressed="${!!s.done}">✓</button><button class="rm" data-rmset="${i}.${j}" aria-label="Remove set ${j+1}">×</button></div>`).join("")}</div>
-      <div class="exfoot"><span class="exbtns"><button class="btn ghost small" data-addset="${i}">+ Set</button>${restSelect(e.n,i)}<button class="btn ghost small" data-plates="${i}" aria-expanded="${S.pl?.i===i}">Plates</button></span><span class="derived">${lt?`Last time (${fd(lt.date)}): ${lt.sets.map(s=>`${f(s.w)}×${f(s.r,0)}`).join(", ")}`:""}</span></div>${S.pl?.i===i?platePanel():""}</div>`}).join("")}</div>
+      <div class="exfoot"><span class="exbtns"><button class="btn ghost small" data-addset="${i}">+ Set</button>${restSelect(e.n,i)}<button class="btn ghost small" data-plates="${i}" aria-expanded="${S.pl?.i===i}">Plates</button></span><span class="derived">${rtHint(d,i)}${lt?`Last time (${fd(lt.date)}): ${lt.sets.map(s=>`${f(s.w)}×${f(s.r,0)}`).join(", ")}`:""}</span></div>${S.pl?.i===i?platePanel():""}</div>`}).join("")}</div>
     <div style="margin-top:10px"><button class="btn ghost small" data-add="ex">+ Add exercise</button></div>
     <div id="fin-slot">${finishBtn(d)}</div>
     <div class="field" style="margin-top:14px"><label for="f-wnotes">Notes</label><textarea id="f-wnotes" class="note" data-f="workout.notes" data-t="text" placeholder="How did it feel? Anything sore?">${esc(d.workout?.notes||"")}</textarea></div></div>`,
@@ -1387,7 +1462,7 @@ function renderWorkout(){
       <button class="rm" data-rm="cardio.${i}" aria-label="Remove cardio">×</button></div>`).join("")}</div>
     <div style="margin-top:10px"><button class="btn ghost small" data-add="cardio">+ Add cardio</button></div></details>`;
   view.innerHTML=active?`<div class="actbar"><button class="btn ghost small" data-wback>‹ Overview</button><div><h2>${esc((d.workout.name||"").trim()||"Workout")}</h2><p class="cap">${S.date===today()?"":fd(S.date,{day:"numeric",month:"long"})+" · "}<span id="w-prog">${wProg(d)}</span></p></div></div>${strength()}${cardio()}`
-    :`${dateNav()}${workoutHero(d)}${cardio()}`}
+    :S.rt?rtEditor():`${dateNav()}${workoutHero(d)}${rtCard()}${cardio()}`}
 
 /* rest timer: starts when a set is ticked; keeps counting across tabs and reloads */
 const BIG=/squat|deadlift|bench|press|\brow|pull[- ]?up|chin[- ]?up|\bdips?\b|hip thrust|clean|snatch/i,SMALL=/calf|pushdown|lateral|leg curl/i,RESTS=[0,30,45,60,75,90,120,150,180,240,300];
@@ -2075,7 +2150,7 @@ function updateDerived(){
 const R={progress:renderProgress,daily:renderDaily,macros:renderMacros,workout:renderWorkout,measure:renderMeasure,history:renderHistory};
 function renderView(){view.className="view"+(S.tab==="progress"?" wide":S.tab==="daily"?" daily"+(isWide()?" two":""):S.tab==="macros"?" macros":"");if(!S.loading)applyLook(S.goals.accent);R[S.tab]();updateDerived();drawCharts();if(S.tab==="daily")maybeAutoReport()}
 function renderAll(){renderView()}
-function setTab(t){if(S.mv)leaveAdd();S.wpSel=S.wpAdd=null;S.wpAsk=false;S.wpMsg="";S.tab=t;S.fmsg=null;S.mOpen=null;S.uMeal=null;S.ibp=null;S.ibMsg="";S.wv=null;S.rup=null;S.rupMsg="";S.wPick=null;S.pl=null;S.addMeal=null;S.confirmClear=false;S.fedit=null;S.fe=null;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));renderView();window.scrollTo(0,0)}
+function setTab(t){S.rt=S.rtp=null;S.rtNew=false;S.rtMsg="";if(S.mv)leaveAdd();S.wpSel=S.wpAdd=null;S.wpAsk=false;S.wpMsg="";S.tab=t;S.fmsg=null;S.mOpen=null;S.uMeal=null;S.ibp=null;S.ibMsg="";S.wv=null;S.rup=null;S.rupMsg="";S.wPick=null;S.pl=null;S.addMeal=null;S.confirmClear=false;S.fedit=null;S.fe=null;document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));renderView();window.scrollTo(0,0)}
 
 /* ---------- light / dark switch ---------- */
 const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
@@ -2174,6 +2249,7 @@ view.addEventListener("click",e=>{
   const mba=e.target.closest("[data-mbadd]");if(mba){const F=foodById("meal:"+mba.dataset.mbadd);if(F)logEntry(foodEntry(F,1,"s",S.addMeal||defMeal()));return}
   if(e.target.closest("[data-fundo]")){undoFood();return}
   if(e.target.closest("[data-qkadd]")){quickAdd();return}
+  if(rtClick(e.target))return;
   const spl=e.target.closest("[data-split]");if(spl){S.wPick=spl.dataset.split;renderView();return}
   const wst=e.target.closest("[data-wstart]");if(wst){wst.dataset.wstart==="open"?openWorkout():startSplit(wst.dataset.wstart);return}
   if(e.target.closest("[data-wback]")){S.wv="over";renderView();window.scrollTo(0,0);return}
@@ -2207,6 +2283,7 @@ view.addEventListener("input",e=>{
   if(t.dataset.bl&&S.bl){const[k,fl]=t.dataset.bl.split(".");const v=parseFloat(t.value);const x=S.bl.vals[k]=S.bl.vals[k]||{};if(num(v))x[fl]=v;else delete x[fl];t.closest(".bm")?.classList.toggle("out",isOut(x));return}
   if(t.id==="fd-q"||t.id==="mb-q"){const px=t.id.slice(0,2);if(px==="fd")S.fq=t.value;S.dd[px].open=true;S.dd[px].act=t.value.trim()?0:-1;renderDrop(px);return}
   const nv=()=>{const v=parseFloat(t.value);return num(v)?v:null};
+  if(t.dataset.rt){const R=S.rt;if(!R)return;const m=t.dataset.rt.split(".");if(m.length===1)R[m[0]]=t.value;else{const k=m[1],v=t.value;R.ex[+m[0]][k]=k==="n"||k==="reps"?v:v===""?null:+v}return}
   if(t.dataset.qk){S.qk=S.qk||{};S.qk[t.dataset.qk]=nv();return}
   if(t.id==="fd-amt"){S.fsel.amt=nv();S.fsel.typed=true;updatePick();return}
   if(t.id==="fe-amt"){S.fe.amt=nv();S.fe.typed=true;updateFe();return}
@@ -2232,6 +2309,10 @@ view.addEventListener("input",e=>{
 });
 view.addEventListener("change",e=>{const t=e.target;
   if(t.id==="ib-vs"){S.ibVs=t.value;const y0=window.scrollY;renderView();window.scrollTo(0,y0);document.getElementById("ib-vs")?.focus({preventScroll:true});return}
+  if(t.id==="rtfile"){if(t.files&&t.files[0])rtFile(t.files[0]);t.value="";return}
+  if(t.id==="rt-rot"){if(S.rt)S.rt.rot=t.checked;return}
+  if(t.id==="rt-copy"){const R=routines().find(x=>x.id===t.value);if(R)rtOpenEdit({n:"",rot:false,ex:R.ex.map(({at,...e})=>e)});return}
+  if(t.id==="rt-past"){const w=S.days[t.value]?.workout;if(w)rtOpenEdit({n:"",rot:false,ex:rtFrom(w)});return}
   if(t.id==="recfile"){if(t.files&&t.files[0])recFile(t.files[0]);t.value="";return}
   if(t.id==="ibcsv"){if(t.files&&t.files[0])ibFile(t.files[0]);t.value="";return}
   if(t.id==="imp"){if(t.files&&t.files[0])importFile(t.files[0]);t.value="";return}
@@ -2259,7 +2340,7 @@ const isQ=t=>t&&(t.id==="fd-q"||t.id==="mb-q");
 view.addEventListener("focusin",e=>{if(isQ(e.target)){const px=e.target.id.slice(0,2);S.dd[px].open=true;renderDrop(px)}});
 view.addEventListener("focusout",e=>{if(isQ(e.target)){const px=e.target.id.slice(0,2);setTimeout(()=>{if(document.activeElement?.id!==px+"-q"){S.dd[px].open=false;renderDrop(px)}},150)}});
 view.addEventListener("pointerdown",e=>{if(e.target.closest(".drop"))e.preventDefault()});
-view.addEventListener("toggle",e=>{const t=e.target;if(t.id==="bpd")S.bpOpen=t.open;else if(t.id==="wpcard")S.wpOpen=t.open;else if(t.id==="exfold")S.exOpen=t.open;else if(t.id==="cardiocard")S.cdOpen=t.open;else if(t.id==="usual")S.usOpen=t.open;else if(t.id==="morecard")S.moreOpen=t.open;else if(t.dataset.asec){const k=t.dataset.asec;if(t.open){S.asec=k;view.querySelectorAll("details[data-asec][open]").forEach(x=>{if(x!==t)x.open=false});if(k==="own"&&!S.fnew){S.fnew=true;S.fnewName="";renderNew()}}else{if(S.asec===k)S.asec=null;if(k==="own"){S.fnew=false;renderNew()}}}else if(t.id==="plancard")S.planOpen=t.open;else if(t.id==="figcard")S.figOpen=t.open;else if(t.id==="ibtype")S.ibOpen=t.open;else if(t.id==="iball")S.ibT=t.open;else if(t.id==="wkmore"){S.wkMore=t.open;t.firstElementChild.textContent=t.open?"Less":"More about this week"}else if(t.id==="quickcard")S.quickOpen=t.open;else if(t.id==="shopcard")S.shopOpen=t.open;else if(t.id==="wkform")S.wkOpen={m:mondayOf(S.date),v:t.open};else if(t.id==="dosecard")S.doseOpen=t.open;else if(t.id==="bloodcard")S.bloodOpen=t.open;else if(t.id==="bl-more"&&S.bl)S.bl.more=t.open},true);
+view.addEventListener("toggle",e=>{const t=e.target;if(t.id==="bpd")S.bpOpen=t.open;else if(t.id==="rtcard")S.rtOpen=t.open;else if(t.id==="wpcard")S.wpOpen=t.open;else if(t.id==="exfold")S.exOpen=t.open;else if(t.id==="cardiocard")S.cdOpen=t.open;else if(t.id==="usual")S.usOpen=t.open;else if(t.id==="morecard")S.moreOpen=t.open;else if(t.dataset.asec){const k=t.dataset.asec;if(t.open){S.asec=k;view.querySelectorAll("details[data-asec][open]").forEach(x=>{if(x!==t)x.open=false});if(k==="own"&&!S.fnew){S.fnew=true;S.fnewName="";renderNew()}}else{if(S.asec===k)S.asec=null;if(k==="own"){S.fnew=false;renderNew()}}}else if(t.id==="plancard")S.planOpen=t.open;else if(t.id==="figcard")S.figOpen=t.open;else if(t.id==="ibtype")S.ibOpen=t.open;else if(t.id==="iball")S.ibT=t.open;else if(t.id==="wkmore"){S.wkMore=t.open;t.firstElementChild.textContent=t.open?"Less":"More about this week"}else if(t.id==="quickcard")S.quickOpen=t.open;else if(t.id==="shopcard")S.shopOpen=t.open;else if(t.id==="wkform")S.wkOpen={m:mondayOf(S.date),v:t.open};else if(t.id==="dosecard")S.doseOpen=t.open;else if(t.id==="bloodcard")S.bloodOpen=t.open;else if(t.id==="bl-more"&&S.bl)S.bl.more=t.open},true);
 view.addEventListener("keydown",e=>{const t=e.target;
   if(isQ(t)){const px=t.id.slice(0,2),st=S.dd[px],n=st.opts.length;
     if(e.key==="ArrowDown"){e.preventDefault();if(!st.open){st.open=true}else if(n)st.act=(st.act+1)%n;renderDrop(px)}
