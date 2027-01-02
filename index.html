@@ -520,6 +520,7 @@ details.card .hist{margin:0 -2px}details.card .hrow{padding:10px 2px}details.car
 #d-steps+#d-water .meter{margin-top:10px}#settargets .fields{grid-template-columns:repeat(2,minmax(0,1fr))}#setyou .fields{grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:600px){#settargets .fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .glance.g2{grid-template-columns:repeat(2,minmax(0,1fr))}#weekcard .subh{margin:16px 0 8px}#d-steps .meter{margin-top:10px}#d-steps:empty{display:none}
 .themebtn[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}#d-glance{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dn .d button{min-height:44px;margin:-8px 0 -10px}
 </style></head><body>
 
 <header>
@@ -757,7 +758,7 @@ function e1rm(w,r){return r===1?w:w*(1+r/30)}
 function personalBests(days){const m={};Object.keys(days).forEach(ds=>(days[ds].workout?.ex||[]).forEach(e=>{if(!e.n)return;cSets(days[ds].workout,e).forEach(s=>{if(!num(s.w)||!num(s.r)||s.w<=0||s.r<=0)return;const k=e.n.trim().toLowerCase(),est=e1rm(s.w,s.r);if(!m[k]||est>m[k].e)m[k]={n:e.n.trim(),w:s.w,r:s.r,e:est,d:ds}})}));return Object.values(m).sort((a,b)=>b.e-a.e).slice(0,8)}
 function liftBest(d,name){let b=null;(d.workout?.ex||[]).forEach(e=>{if((e.n||"").trim().toLowerCase()!==name)return;cSets(d.workout,e).forEach(s=>{if(num(s.w)&&num(s.r)&&s.w>0&&s.r>0){const v=e1rm(s.w,s.r);if(b==null||v>b)b=v}})});return b}
 /* lifts with something logged in the range being shown, strongest first */
-function liftsIn(){const c=ctx();return personalBests(c.days).filter(p=>S_(x=>liftBest(x,p.n.toLowerCase())).length)}
+function liftsIn(min=2){const c=ctx();return personalBests(c.days).filter(p=>S_(x=>liftBest(x,p.n.toLowerCase())).length>=min)}
 function curLift(){const p=liftsIn();if(!p.length)return null;const ks=p.map(x=>x.n.toLowerCase());if(!S.lift||!ks.includes(S.lift))S.lift=ks[0];return S.lift}
 function lastTime(name,before){if(!name)return null;const k=name.trim().toLowerCase();const ds=Object.keys(S.days).filter(x=>x<before).sort().reverse();for(const x of ds){const e=(S.days[x].workout?.ex||[]).find(y=>(y.n||"").trim().toLowerCase()===k);if(e){const ss=cSets(S.days[x].workout,e).filter(s=>num(s.r)||num(s.w));if(ss.length)return{date:x,sets:ss}}}return null}
 function lastSession(before){const ds=Object.keys(S.days).filter(x=>x<before).sort().reverse();for(const x of ds){const w=S.days[x].workout;if(w&&!notDone(w)&&(w.ex||[]).some(e=>e.n))return{date:x,w}}return null}
@@ -1444,6 +1445,9 @@ function rtClick(t){const q=a=>t.closest("["+a+"]");let b;
   if(b=q("data-rtdel")){const v=b.dataset.rtdel;if(v==="yes"){const n=S.rt.n;rtSaveAll(routines().filter(x=>x.id!==S.rt.id));S.rt=null;S.wPick=null;S.rtOpen=true;S.rtMsg=`${n} deleted.`}else S.rtDel=v==="ask";renderView();return true}
   if(q("data-rtsave")){rtSave();return true}return false}
 
+/* when a session was last done, looking back over everything; only for showing, it doesn't change what's next */
+function lastDone(n,ds){const k=n.toLowerCase();return Object.keys(S.days).filter(x=>x<ds&&(S.days[x].workout?.name||"").trim().toLowerCase()===k&&lifted(S.days[x])).sort().pop()||null}
+function lastTxt(x,ds){return x<addDays(ds,-330)?fd(x,{month:"short",year:"numeric"}):fd(x)}
 function splitInfo(ds){if(routines().length){const from=addDays(ds,-35),done={};Object.keys(S.days).filter(k=>k<ds&&lifted(S.days[k])).sort().forEach(k=>{const n=(S.days[k].workout?.name||"").trim().toLowerCase();if(n)done[n]=k});
   const L=routines().map(R=>({n:R.n,last:done[R.n.toLowerCase()]||null,R})),T=L.filter(x=>x.R.rot),O=T.length?T:L,z=x=>x.last&&x.last>=from?x.last:"";return{L,next:O.slice().sort((a,b)=>z(a).localeCompare(z(b)))[0]}}
   const seen=new Map(),from=addDays(ds,-35);Object.keys(S.days).filter(k=>k<ds&&k>=from).sort().reverse().forEach(k=>{const n=(S.days[k].workout?.name||"").trim();if(n&&lifted(S.days[k])&&!seen.has(n.toLowerCase()))seen.set(n.toLowerCase(),{n,last:k})});
@@ -1465,7 +1469,7 @@ function lastNamed(n){const k=n.trim().toLowerCase(),ds=Object.keys(S.days).filt
 function workoutHero(d){const ex=d.workout?.ex||[],has=ex.some(e=>e.n),nm=(d.workout?.name||"").trim(),I=splitInfo(S.date),n=sessions(mondayOf(S.date)),g=weekGoal(),T=S.date===today(),live=isActive();
   const sel=I.L.find(x=>x.n.toLowerCase()===(S.wPick||nm||"").toLowerCase())||I.next,src=has||sel.R?null:lastNamed(sel.n),ls=has||sel.R?null:lastSession(S.date),rl=!has&&sel.R?rtLast(sel.R,S.date):null;
   return`<div class="card" id="w-over">${hd("bell",has?esc(nm||"Workout"):T?`Next up: ${esc(I.next.n)}`:"No workout logged",has?`${live?"In progress. ":""}<span id="w-prog">${wProg(d)}</span>`:"Pick a session, then start")}
-  <div class="split${I.L.length>4?" many":""}" role="group" aria-label="Workout split">${I.L.map(x=>{const on=(has?nm:sel.n).toLowerCase()===x.n.toLowerCase(),sub=has&&on?(T?"Today":"This day"):x.last?fd(x.last):"Not yet";return has?`<span class="sp${on?" on":""}">${esc(x.n)}<small>${sub}</small></span>`:`<button data-split="${esc(x.n)}" class="${on?"on":""}" aria-pressed="${on}">${esc(x.n)}<small>${x===I.next?"Next":sub}</small></button>`}).join("")}</div>
+  <div class="split${I.L.length>4?" many":""}" role="group" aria-label="Workout split">${I.L.map(x=>{const on=(has?nm:sel.n).toLowerCase()===x.n.toLowerCase(),ld=x.last||lastDone(x.n,S.date),sub=has&&on?(T?"Today":"This day"):ld?lastTxt(ld,S.date):"Not yet";return has?`<span class="sp${on?" on":""}">${esc(x.n)}<small>${sub}</small></span>`:`<button data-split="${esc(x.n)}" class="${on?"on":""}" aria-pressed="${on}">${esc(x.n)}<small>${x===I.next?"Next":sub}</small></button>`}).join("")}</div>
   ${has?exFold(ex,""):sel.R?sel.R.ex.length?exFold(rtBuild(sel.R,S.date),rl?"Weights from "+fd(rl.date,{weekday:"short",day:"numeric",month:"short"}):"Starting weights","You can change anything once you start."):`<p class="cap">This routine is empty. Edit it below to add exercises.</p>`:src?exFold(src.w.ex,"From "+fd(src.date,{weekday:"short",day:"numeric",month:"short"}),"You can change anything once you start."):`<p class="cap">No earlier ${esc(sel.n)} session to copy, so you'll add your exercises as you go.</p>`}
   <button class="btn big" style="margin-top:12px" data-wstart="${has?"open":esc(sel.n)}">${has?(live?"Resume workout":"Open workout"):`Start ${esc(sel.n)}`}</button>
   ${ls&&ls.date!==src?.date?`<button class="btn ghost big" style="margin-top:8px" data-repeat="${ls.date}">Repeat ${esc(ls.w.name||"last session")} from ${fd(ls.date)}</button>`:""}
@@ -1883,8 +1887,9 @@ function avgTxt(){const n=win();return n>1?`the line is the ${n}-day average`:"t
 function weekly(pts,from,to,agg){const out=[];for(let s0=from;s0<=to;s0+=7*DAY){const e=Math.min(to,s0+6*DAY),w=pts.filter(p=>p.t>=s0&&p.t<=e);if(w.length){const sm=w.reduce((a,p)=>a+p.v,0);out.push({t:e,v:agg==="sum"?sm:sm/w.length})}}return out}
 function consistency(c){const g=weekGoal(),ks=Object.keys(c.days).filter(k=>lifted(c.days[k])&&tOf(k)>=c.from&&tOf(k)<=c.to).sort();if(!ks.length)return"No workouts in this range yet.";let m=mondayOf(ks[0]),n=0,hit=0;const cur=mondayOf(today());
   while(m<cur){let x=0;for(let i=0;i<7;i++)if(lifted(c.days[addDays(m,i)]))x++;n++;if(x>=g)hit++;m=addDays(m,7)}return n?`You hit ${f(g,0)} workouts in ${hit} of ${n} full week${n===1?"":"s"}.`:"Finish a full week to see how consistent you are."}
-/* a group of chart cards: empty ones are left out and named at the end */
-function pgGroup(title,L,miss){const on=L.filter(x=>{if(!x.has)miss.push(x.n);return x.has});let col=0;on.forEach((x,i)=>{if(x.wide){col=0;return}const nx=on[i+1];if(col===0&&(!nx||nx.wide))x.wide=true;else col=1-col});
+/* a group of chart cards: a chart needs two entries, the others are left out and named at the end */
+function pgList(L,w){return L.length>1?L.slice(0,-1).join(", ")+" "+w+" "+L[L.length-1]:L[0]}
+function pgGroup(title,L,miss){const on=L.filter(x=>{const c=+x.has||0;if(!c)miss.push(x.n);else if(c<2)miss.one.push(x.n);return c>1});let col=0;on.forEach((x,i)=>{if(x.wide){col=0;return}const nx=on[i+1];if(col===0&&(!nx||nx.wide))x.wide=true;else col=1-col});
   return on.length?`${title?`<h3 class="group">${title}</h3>`:""}<div class="grid2">${on.map(x=>chartCard(x.k,x.t,x.c,x.x||"",x.wide?"span2":"")).join("")}</div>`:""}
 function renderProgress(){
   const c=ctx(),G=S.goals;
@@ -1907,15 +1912,15 @@ function renderProgress(){
     pr:L(x=>dayMac(x)?.p,()=>({avg:win(),dec:0,unit:" g",goal:S.goals.protein,goalLabel:f(S.goals.protein,0)+" g target",color:"var(--accent)",label:"Protein chart"})),
     v:w=>{const c=ctx();return lineChart(weekly(S_(x=>volOf(x)),c.from,c.to,"sum"),{w,from:c.from,to:c.to,dec:0,unit:" kg",color:"var(--accent)",label:"Training volume chart"})},
     c:w=>{const c=ctx();return lineChart(weekly(S_(x=>cardioMins(x)),c.from,c.to,"sum"),{w,from:c.from,to:c.to,dec:0,unit:" min",color:"var(--accent)",label:"Cardio chart"})}};
-  const miss=[],any=g=>S_(g).length>0,LF=liftsIn(),ME=MEAS.filter(([k])=>any(x=>x.meas?.[k])),mk=ME.some(([k])=>k===S.meas)?S.meas:ME[0]?.[0];if(mk)S.meas=mk;
+  const miss=[],any=g=>S_(g).length,LF=liftsIn(),ME=MEAS.filter(([k])=>any(x=>x.meas?.[k])>1),mk=ME.some(([k])=>k===S.meas)?S.meas:ME[0]?.[0];if(mk)S.meas=mk;miss.one=[];
   const tiles=[num(lastV(wS))&&statTile("Weight",lastV(wS),"kg",1,dlt(wS),G.targetWeight),num(lastV(bS))&&statTile("Body fat",lastV(bS),"%",1,dlt(bS),G.targetBodyFat),num(lastV(wa))&&statTile("Waist",lastV(wa),"cm",1,dlt(wa),null,true),
     kS.length&&statTile("Avg calories",avg(kS.map(p=>p.v)),"",0,null,null,null,"kcal per logged day"),statTile("Workouts",S_(x=>lifted(x)?1:0).length,"",0,null,null,null,`strength · ${cS.length} cardio`),sl.length&&statTile("Avg sleep",avg(sl.map(p=>p.v)),"h",1,null,null,null,"per night")].filter(Boolean);
   const chips=(L,at)=>`<div class="chips" style="margin-bottom:8px">${L.map(([v,l])=>`<button class="chip" ${at}="${esc(v)}" aria-pressed="${(at==="data-lift"?curLift():S.meas)===v}">${esc(l)}</button>`).join("")}</div>`,en=energyRows().some(x=>x.days);
   const A=pgGroup("",[{k:"w",n:"weight",has:wS.length,wide:true,t:"Bodyweight",c:`Dots are weigh-ins; ${S.range===7?"the line joins them":"the line is the 7-day average"}.`}],miss),
-  T=pgGroup("Training",[{k:"fr",n:"workouts",has:any(x=>lifted(x)?1:0),wide:true,t:"Workout frequency",c:`Strength workouts in each 7 days. ${consistency(c)}`},
-    {k:"lf",n:"strength",has:LF.length,wide:true,t:"Strength progress",c:"Estimated 1-rep max per session for the lift you pick.",x:chips(LF.slice(0,6).map(p=>[p.n.toLowerCase(),p.n]),"data-lift")},
-    {k:"v",n:"training volume",has:vS.length,t:"Training volume",c:"Sets × reps × kg, totalled per week."},{k:"c",n:"cardio",has:cS.length,t:"Cardio",c:"Minutes per week, all types."}],miss),
-  B=pgGroup("Body",[{k:"bf",n:"body fat",has:bS.length,t:"Body fat",c:"Percent, each check-in."},{k:"m",n:"measurements",has:ME.length,t:"Measurements",c:"Centimetres. Pick one to chart.",x:chips(ME,"data-meas")}],miss),
+  T=pgGroup("Training",[{k:"fr",n:"workouts",has:any(x=>lifted(x)?1:0)?2:0,wide:true,t:"Workout frequency",c:`Strength workouts in each 7 days. ${consistency(c)}`},
+    {k:"lf",n:"strength",has:LF.length?2:liftsIn(1).length?1:0,wide:true,t:"Strength progress",c:"Estimated 1-rep max per session for the lift you pick.",x:chips(LF.slice(0,6).map(p=>[p.n.toLowerCase(),p.n]),"data-lift")},
+    {k:"v",n:"training volume",has:weekly(vS,c.from,c.to,"sum").length,t:"Training volume",c:"Sets × reps × kg, totalled per week."},{k:"c",n:"cardio",has:weekly(cS,c.from,c.to,"sum").length,t:"Cardio",c:"Minutes per week, all types."}],miss),
+  B=pgGroup("Body",[{k:"bf",n:"body fat",has:bS.length,t:"Body fat",c:"Percent, each check-in."},{k:"m",n:"measurements",has:ME.length?2:MEAS.some(([k])=>any(x=>x.meas?.[k]))?1:0,t:"Measurements",c:"Centimetres. Pick one to chart.",x:chips(ME,"data-meas")}],miss),
   H=pgGroup("Habits",[{k:"sl",n:"sleep",has:sl.length,t:"Sleep",c:`Hours per night. Dots are single nights; ${avgTxt()}.`},{k:"en",n:"energy",has:any(x=>x.energy),t:"Energy",c:`1 low, 2 moderate, 3 good. Dots are single days; ${avgTxt()}.`},
     {k:"st",n:"steps",has:st.length,t:"Steps",c:`Dots are single days; ${avgTxt()}.`},{k:"wa",n:"water",has:any(x=>x.water),t:"Water",c:`Litres per day. Dots are logged days; ${avgTxt()}.`},
     {k:"pu",n:"resting pulse",has:any(x=>x.bp?.pulse),t:"Resting pulse",c:"Beats per minute, each reading."},
@@ -1923,12 +1928,12 @@ function renderProgress(){
   N=pgGroup("Nutrition",[{k:"kc",n:"calories",has:kS.length,t:"Calories",c:`Dots are logged days; ${avgTxt()}.`},{k:"pr",n:"protein",has:any(x=>dayMac(x)?.p),t:"Protein",c:`Grams per day. Dots are logged days; ${avgTxt()}.`}],miss);
   const pb=`<div class="card${en?"":" span2"}">${hd("medal","Personal bests","Best set per lift, all time. 1RM is an estimate (Epley): kg × (1 + reps ÷ 30).")}
       ${pbs.length?`<div class="scroll"><table class="pbs"><thead><tr><th>Lift</th><th class="num">Best set</th><th class="num">Est. 1RM</th><th class="num">Date</th></tr></thead><tbody>
-      ${pbs.map(p=>`<tr><td>${esc(p.n)}</td><td class="num">${f(p.w)} kg × ${p.r}</td><td class="num"><b>${f(p.e,1)} kg</b></td><td class="num">${fd(p.d)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Log a lift with weight and reps to see your bests here.</div>`}</div>`;
+      ${(S.pbAll||pbs.length<5?pbs:pbs.slice(0,3)).map(p=>`<tr><td>${esc(p.n)}</td><td class="num">${f(p.w)} kg × ${p.r}</td><td class="num"><b>${f(p.e,1)} kg</b></td><td class="num">${fd(p.d)}</td></tr>`).join("")}</tbody></table></div>${pbs.length>4?`<button class="btn ghost small" style="margin-top:12px" data-pball aria-expanded="${!!S.pbAll}">${S.pbAll?"Show top 3":`Show all ${pbs.length}`}</button>`:""}`:`<div class="empty">Log a lift with weight and reps to see your bests here.</div>`}</div>`;
   view.innerHTML=`${rangeHead(c)}${A}
   <div class="stats n${tiles.length===4?2:Math.min(3,tiles.length)}">${tiles.join("")}</div>
   <div class="grid2">${en?energyCard():""}${pb}</div>
   ${T}${B}${H}${bloodGroup()}${N}
-  ${miss.length?`<p class="cap" id="pg-miss">Nothing logged in this range for ${miss.length>1?miss.slice(0,-1).join(", ")+" or "+miss[miss.length-1]:miss[0]}. ${S.range==="all"?"Charts show up once you log something.":"Try a longer range, or log some to see the charts."}</p>`:""}`}
+  ${miss.length||miss.one.length?`<p class="cap" id="pg-miss">${miss.one.length?`One entry so far for ${pgList(miss.one,"and")}. A chart shows from the second. `:""}${miss.length?`Nothing logged in this range for ${pgList(miss,"or")}.`:""} ${S.range==="all"?"Charts show up as you log.":"Try a longer range, or log more to see the charts."}</p>`:""}`}
 
 /* ---------- calorie plan: learns your burn, splits training vs rest days ---------- */
 function linSlope(pts){const n=pts.length;if(n<2)return null;const mx=pts.reduce((a,p)=>a+p.x,0)/n,my=pts.reduce((a,p)=>a+p.y,0)/n;let nu=0,de=0;pts.forEach(p=>{nu+=(p.x-mx)*(p.y-my);de+=(p.x-mx)**2});return de?nu/de:null}
@@ -2291,6 +2296,7 @@ view.addEventListener("click",e=>{
   const ptb=e.target.closest("[data-plate]");if(ptb){const p=+ptb.dataset.plate,L=myPlates(),n=L.includes(p)?L.filter(x=>x!==p):PLATES.filter(x=>x===p||L.includes(x));if(!n.length)return;S.goals.plates=n;goalsDirty=true;scheduleSave();ptb.setAttribute("aria-pressed",n.includes(p));plateRefresh();return}
   const wr=e.target.closest("[data-wkrate]");if(wr){const[m,v]=wr.dataset.wkrate.split(":"),nv=wk(m).rate===+v?null:+v;setWk(m,"rate",nv);view.querySelectorAll("[data-wkrate]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.wkrate.split(":")[1]===nv));return}
   const wl=e.target.closest("[data-wklast]");if(wl){S.date=wl.dataset.wklast;S.wkOpen={m:mondayOf(S.date),v:true};renderView();document.getElementById("wkform")?.scrollIntoView({block:"start"});return}
+  if(e.target.closest("[data-pball]")){S.pbAll=!S.pbAll;renderView();view.querySelector("[data-pball]")?.focus({preventScroll:true});return}
   if(e.target.closest("[data-setback]")){closeSettings();return}
   const os=e.target.closest("[data-openset]");if(os){openSettings(os.dataset.openset);return}
   const th=e.target.closest("[data-th]");if(th){setTheme(th.dataset.th);return}
